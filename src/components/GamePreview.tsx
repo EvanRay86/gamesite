@@ -727,6 +727,25 @@ function SnakePreview() {
 
 /* ─── Wordslay Mini Preview ─────────────────────────────────────────── */
 
+function DungeonPreview() {
+  return (
+    <div
+      className="relative mb-3 flex min-h-36 w-full flex-col justify-between overflow-hidden rounded-xl border border-[#b07037] bg-[#29150d] p-3 text-white"
+      style={{ background: 'linear-gradient(#180f18a8, transparent 55%, #150910d9), url("/wordslay/daily/keep.webp") center / cover' }}
+    >
+      <div className="flex justify-between gap-2 font-bold text-xs">
+        <span>Room 10 / 10</span>
+        <span>Boss battle</span>
+      </div>
+      <div className="flex justify-center gap-1">
+        {["S", "T", "O", "R", "M"].map((l) => (
+          <span key={l} className="grid h-9 w-8 place-items-center rounded-md border border-amber-100 bg-amber-200 font-serif text-lg font-bold text-amber-950 shadow-[0_3px_0_#935523]">{l}</span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function LexiconPreview() {
   const tiles = ["Q", "U", "E", "S", "T"];
   return (
@@ -1514,7 +1533,8 @@ export default function GamePreview({ slug }: { slug: string }) {
     case "meteor-mayhem": return <MeteorPreview />;
     case "ginormo-sword": return <SwordPreview />;
     case "sky-hopper": return <SkyHopperPreview />;
-    case "wordslay": return <LexiconPreview />;
+    case "wordslay-classic": return <LexiconPreview />;
+    case "wordslay": return <DungeonPreview />;
     case "wave-rider": return <WaveRiderPreview />;
     case "rift": return <RiftPreview />;
     case "word-bloom": return <WordBloomPreview />;

@@ -35,6 +35,16 @@ export const games: Game[] = [
   // ── Daily Games ──────────────────────────────────────────────────────────
 
   {
+    slug: "wordslay",
+    name: "Wordslay",
+    description:
+      "One dungeon a day. Link words, enchant letters and defeat the boss in room ten.",
+    category: "daily",
+    color: "purple",
+    featured: true,
+  },
+
+  {
     slug: "cluster",
     name: "Cluster",
     description:
@@ -406,14 +416,12 @@ export const games: Game[] = [
   },
 
   {
-    slug: "wordslay",
-    name: "Wordslay",
-    description:
-      "Spell words to slay monsters in this roguelike dungeon crawler. How deep can you go?",
+    slug: "wordslay-classic",
+    name: "Wordslay Classic",
+    description: "Explore the original Wordslay arcade dungeon. Spell powerful words and slay monsters.",
     category: "arcade",
     color: "purple",
     creditCost: 0,
-    featured: true,
   },
 
   {

@@ -12,6 +12,7 @@ const HIGH_PRIORITY_SLUGS = new Set([
   "hexle",
   "mathler",
   "word-bloom",
+  "wordslay",
 ]);
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -34,7 +35,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const gamePages: MetadataRoute.Sitemap = games
     .filter((g) => !g.comingSoon && !g.hidden)
     .map((game) => ({
-      url: `${siteUrl}/${game.category === "daily" ? "daily" : game.category === "learn" ? "learn" : "arcade"}/${game.slug}`,
+      url: game.slug === "wordslay-classic" ? `${siteUrl}/arcade/wordslay` : `${siteUrl}/${game.category === "daily" ? "daily" : game.category === "learn" ? "learn" : "arcade"}/${game.slug}`,
       lastModified: game.category === "daily" ? todayStart : todayStart,
       changeFrequency: game.category === "daily" ? ("daily" as const) : ("weekly" as const),
       priority: HIGH_PRIORITY_SLUGS.has(game.slug) ? 0.9 : 0.7,
