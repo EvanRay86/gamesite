@@ -153,7 +153,6 @@ export default function VocabVaultGame({ puzzle }: Props) {
       const perfect = score === MAX_SCORE;
       recordGame(perfect, score);
       saveStats(date, score, results);
-      setTimeout(() => setShowStats(true), 800);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [screen]);
@@ -297,6 +296,7 @@ export default function VocabVaultGame({ puzzle }: Props) {
           <StatsButton onClick={() => setShowStats(true)} />
         </div>
         <StatsModal
+          metric="score"
           open={showStats}
           onClose={() => setShowStats(false)}
           stats={stats}
@@ -378,6 +378,7 @@ export default function VocabVaultGame({ puzzle }: Props) {
               View Stats
             </button>
             <StatsModal
+              metric="score"
               open={showStats}
               onClose={() => setShowStats(false)}
               stats={stats}

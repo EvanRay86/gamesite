@@ -885,6 +885,7 @@ export default function WordBloomGame({ puzzle, mode = "daily" }: Props) {
           </div>
 
           <StatsModal
+            metric="words"
             open={showStats}
             onClose={() => setShowStats(false)}
             stats={stats}

@@ -31,7 +31,7 @@ export default function WordslayDaily() {
           How to play Wordslay
         </h2>
         <p className="mt-2 text-base text-text-muted">
-          Tap tiles or type a word of three or more letters. Cast it to attack.
+          Tap, drag across tiles or type a word of three or more letters. Check the striped health bars to preview the hit, then cast.
           Your last letter stays on the rack. Try STAR, then RAIN, then NEST,
           then TIDE. That third link blocks the counterattack. Pick enchantments
           and relics on your way to the boss in room ten.

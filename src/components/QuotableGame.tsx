@@ -149,7 +149,6 @@ export default function QuotableGame({ puzzle }: { puzzle: QuotablePuzzle }) {
         setWon(true);
         setScreen("results");
         recordGame(true, guesses.length + 1);
-        setTimeout(() => setShowStats(true), 800);
         const s = loadStreak();
         const newStreak = isConsecutiveDay(s.lastDate, puzzle.puzzle_date)
           ? s.current + 1
@@ -159,7 +158,6 @@ export default function QuotableGame({ puzzle }: { puzzle: QuotablePuzzle }) {
       } else if (newGuesses.length >= MAX_GUESSES) {
         setScreen("results");
         recordGame(false, MAX_GUESSES);
-        setTimeout(() => setShowStats(true), 800);
         saveStreak({ current: 0, lastDate: puzzle.puzzle_date });
         setStreak(0);
       } else {

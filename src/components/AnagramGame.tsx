@@ -1,405 +1,159 @@
 "use client";
 
-import GameIntro from "@/components/catalog/GameIntro";
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { AnagramPuzzle } from "@/types/anagram";
-import { shareOrCopy } from "@/lib/share";
 import { useGameStats } from "@/hooks/useGameStats";
-import StatsModal from "@/components/StatsModal";
-import StatsButton from "@/components/StatsButton";
-import XShareButton from "@/components/XShareButton";
+import { useRoundClock } from "@/hooks/useRoundClock";
+import { rackFor, reshuffle } from "@/lib/anagram-rack";
+import { shareOrCopy } from "@/lib/share";
+import GameIntro from "./catalog/GameIntro";
+import StatsModal from "./StatsModal";
+import StatsButton from "./StatsButton";
+import XShareButton from "./XShareButton";
+import styles from "./puzzles.module.css";
 
-const TIME_LIMIT = 30; // seconds per word
-
-type Screen = "splash" | "playing" | "results";
+const seconds = 30;
+type Round = { solved: boolean; time: number; reason: "skip" | "time" | "correct" };
 
 export default function AnagramGame({ puzzle }: { puzzle: AnagramPuzzle }) {
-  const [screen, setScreen] = useState<Screen>("splash");
-  const [current, setCurrent] = useState(0);
-  const [guess, setGuess] = useState("");
-  const [timeLeft, setTimeLeft] = useState(TIME_LIMIT);
-  const [results, setResults] = useState<
-    { solved: boolean; timeTaken: number }[]
-  >([]);
-  const [shake, setShake] = useState(false);
-  const [revealed, setRevealed] = useState(false);
-  const [shared, setShared] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const startTimeRef = useRef(0);
-
-  const [showStats, setShowStats] = useState(false);
+  const [stage, setStage] = useState<"intro" | "playing" | "results">("intro");
+  const [index, setIndex] = useState(0);
+  const [rounds, setRounds] = useState<Round[]>([]);
+  const [picks, pick] = useState<number[]>([]);
+  const [order, sort] = useState<number[]>([]);
+  const [message, say] = useState("");
+  const [statsOpen, setStatsOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const locked = useRef(false);
   const { stats, recordGame } = useGameStats("anagram", puzzle.puzzle_date);
+  const { words } = puzzle;
+  const current = words[index];
+  const answer = current.word.toUpperCase();
+  const rack = rackFor(answer, current.scrambled);
+  const slots = order.length === rack.length ? order : rack.map((_, i) => i);
+  const guess = picks.map(i => rack[i]).join("");
+  const solved = rounds.filter(r => r.solved).length;
+  const result = rounds[index];
+  const clock = useRoundClock(index, stage === "playing" && !result, seconds);
 
-  const words = puzzle.words;
-  const totalWords = words.length;
-  const currentWord = words[current];
-
+  function finish(reason: Round["reason"]) {
+    if (locked.current || result) return;
+    locked.current = true;
+    const remaining = clock.remaining();
+    const outcome = remaining <= 0 ? "time" : reason;
+    const rows = [...rounds, { solved: outcome === "correct", time: seconds - remaining, reason: outcome }];
+    setRounds(rows);
+    if (rows.length === words.length) recordGame(rows.every(r => r.solved), rows.filter(r => r.solved).length);
+  }
   useEffect(() => {
-    if (screen === "results") {
-      const solvedCount = results.filter(r => r.solved).length;
-      recordGame(solvedCount === totalWords, solvedCount);
-      setTimeout(() => setShowStats(true), 1000);
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [screen]);
+    if (!clock.left && !result && stage === "playing") finish("time");
+  }, [clock.left, result, stage]);
 
-  // ── Timer ─────────────────────────────────────────────────
+  function next() {
+    if (index === words.length - 1) {
+      setStage("results");
+      return;
+    }
+    pick([]); sort([]); say(""); clock.reset(); locked.current = false;
+    setIndex(index + 1);
+  }
+  function add(i: number) {
+    if (result || locked.current) return;
+    if (i < 0 || picks.includes(i)) { say("That letter isn’t available."); return; }
+    say("");
+    pick([...picks, i]);
+  }
+  function remove(pos: number) {
+    say("");
+    pick(picks.filter((_, i) => i !== pos));
+  }
+  function submit() {
+    if (guess.length !== rack.length) { say("Use every tile once."); return; }
+    if (guess === answer) finish("correct");
+    else say("Try another order. Tap a letter to remove it.");
+  }
   useEffect(() => {
-    if (screen !== "playing" || revealed) return;
-
-    startTimeRef.current = Date.now();
-    setTimeLeft(TIME_LIMIT);
-
-    timerRef.current = setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev <= 1) {
-          // Time's up — mark as failed
-          clearInterval(timerRef.current!);
-          setRevealed(true);
-          setResults((r) => [...r, { solved: false, timeTaken: TIME_LIMIT }]);
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-
-    return () => {
-      if (timerRef.current) clearInterval(timerRef.current);
-    };
-  }, [screen, current, revealed]);
-
-  // Auto-focus input
-  useEffect(() => {
-    if (screen === "playing" && !revealed) {
-      inputRef.current?.focus();
-    }
-  }, [screen, current, revealed]);
-
-  const handleSubmit = useCallback(() => {
-    if (revealed) return;
-
-    const answer = guess.trim().toUpperCase();
-    if (answer === currentWord.word) {
-      // Correct!
-      if (timerRef.current) clearInterval(timerRef.current);
-      const elapsed = Math.round((Date.now() - startTimeRef.current) / 1000);
-      setResults((r) => [...r, { solved: true, timeTaken: elapsed }]);
-      setRevealed(true);
-    } else {
-      // Wrong — shake
-      setShake(true);
-      setTimeout(() => setShake(false), 500);
-    }
-  }, [guess, currentWord, revealed]);
-
-  const handleNext = useCallback(() => {
-    if (current + 1 >= totalWords) {
-      setScreen("results");
-    } else {
-      setCurrent((c) => c + 1);
-      setGuess("");
-      setRevealed(false);
-    }
-  }, [current, totalWords]);
-
-  const handleKeyDown = useCallback(
-    (e: React.KeyboardEvent) => {
+    if (stage !== "playing" || statsOpen) return;
+    const key = (e: KeyboardEvent) => {
+      if (e.altKey || e.ctrlKey || e.metaKey || e.isComposing || e.defaultPrevented) return;
       if (e.key === "Enter") {
-        if (revealed) {
-          handleNext();
-        } else {
-          handleSubmit();
-        }
+        if (e.target instanceof HTMLButtonElement && e.target.matches(":focus-visible")) return;
+        e.preventDefault();
+        if (!e.repeat) { if (result) next(); else submit(); }
+      } else if (!result && e.key === "Backspace") {
+        e.preventDefault(); remove(picks.length - 1);
+      } else if (!result && e.key === "Escape") {
+        pick([]); say("");
+      } else if (!result && /^[a-z]$/i.test(e.key)) {
+        add(rack.findIndex((letter, i) => letter === e.key.toUpperCase() && !picks.includes(i)));
       }
-    },
-    [revealed, handleNext, handleSubmit]
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  });
+
+  const share = () => `Anagram Scramble · ${puzzle.puzzle_date}\n${rounds.map(r => r.solved ? "🟩" : "⬜").join("")}\n${solved}/${words.length} solved\nhttps://gamesite.app/daily/anagram`;
+  if (stage === "intro") return (
+    <GameIntro slug="anagram" startLabel="Start" date={puzzle.puzzle_date}
+      instructions={<>Unscramble {words.length} words. Tap the tiles or type your answer. You have <strong>30 seconds</strong> per word and unlimited guesses.</>}
+      onStart={() => setStage("playing")} />
   );
 
-  const handleSkip = useCallback(() => {
-    if (revealed) return;
-    if (timerRef.current) clearInterval(timerRef.current);
-    setResults((r) => [...r, { solved: false, timeTaken: TIME_LIMIT }]);
-    setRevealed(true);
-  }, [revealed]);
-
-  const solvedCount = results.filter((r) => r.solved).length;
-  const totalTime = results.reduce((sum, r) => sum + r.timeTaken, 0);
-
-  const getShareText = useCallback(() => {
-    const emoji = results.map((r) => (r.solved ? "✅" : "❌")).join("");
-    return `Anagram Scramble ${puzzle.puzzle_date}\n${emoji}\n${solvedCount}/${totalWords} solved\ngamesite.app/daily/anagram`;
-  }, [results, puzzle.puzzle_date, solvedCount, totalWords]);
-
-  const handleShare = async () => {
-    const text = getShareText();
-    const ok = await shareOrCopy(text);
-    if (ok) {
-      setShared(true);
-      setTimeout(() => setShared(false), 2000);
-    }
-  };
-
-  // ── Timer bar color ───────────────────────────────────────
-  const timerPercent = (timeLeft / TIME_LIMIT) * 100;
-  const timerColor =
-    timeLeft > 15 ? "#4ECDC4" : timeLeft > 7 ? "#F7B731" : "#FF6B6B";
-
-  // ── Splash Screen ──────────────────────────────────────────
-  if (screen === "splash") {
-    return (
-      <GameIntro
-        slug="anagram"
-        instructions={<>Unscramble {totalWords} words before time runs out. You have <strong>{TIME_LIMIT} seconds</strong> per word.</>}
-        startLabel="Start"
-        onStart={() => setScreen("playing")}
-      />
-    );
-  }
-
-  // ── Results Screen ─────────────────────────────────────────
-  if (screen === "results") {
-    return (
-      <div className="min-h-screen flex items-center justify-center px-4">
-        <div className="w-full max-w-[480px]">
-          <div className="bg-white rounded-2xl border border-border-light shadow-sm p-6 sm:p-8 text-center">
-            <h2 className="font-display text-3xl text-text-primary mb-1">
-              {solvedCount === totalWords
-                ? "Perfect!"
-                : solvedCount >= 3
-                  ? "Nice Work!"
-                  : "Keep Trying!"}
-            </h2>
-            <p className="text-text-muted mb-6">
-              {solvedCount}/{totalWords} words solved
-            </p>
-
-            {/* Word results */}
-            <div className="space-y-3 mb-6 text-left">
-              {words.map((w, i) => {
-                const r = results[i];
-                return (
-                  <div
-                    key={i}
-                    className={`flex items-center justify-between rounded-xl p-3 ${
-                      r?.solved ? "bg-green/5" : "bg-red-50"
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <span className="text-lg">{r?.solved ? "✅" : "❌"}</span>
-                      <div>
-                        <p className="font-bold text-text-primary tracking-wider">
-                          {w.word}
-                        </p>
-                        <p className="text-xs text-text-dim">{w.hint}</p>
-                      </div>
-                    </div>
-                    <span className="text-sm text-text-muted">
-                      {r?.solved ? `${r.timeTaken}s` : "—"}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-
-            {solvedCount > 0 && (
-              <p className="text-sm text-text-muted mb-4">
-                Total time: {totalTime}s
-              </p>
-            )}
-
-            <div className="flex gap-3 justify-center">
-              <button
-                onClick={handleShare}
-                className={`rounded-full px-6 py-2.5 text-sm font-semibold transition-colors ${
-                  shared
-                    ? "bg-green text-white"
-                    : "bg-teal text-white hover:bg-teal/90"
-                }`}
-              >
-                {shared ? "Copied!" : "Share Results"}
-              </button>
-              <XShareButton getText={getShareText} />
-              <button
-                onClick={() => {
-                  setScreen("splash");
-                  setCurrent(0);
-                  setGuess("");
-                  setResults([]);
-                  setRevealed(false);
-                }}
-                className="rounded-full border border-border-light px-6 py-2.5
-                           text-sm font-semibold text-text-muted hover:bg-surface
-                           transition-colors"
-              >
-                Play Again
-              </button>
-            </div>
-            <button
-              onClick={() => setShowStats(true)}
-              className="bg-surface text-text-muted border-[1.5px] border-border-light
-                         rounded-full px-8 py-3 text-base font-bold cursor-pointer
-                         transition-all hover:bg-surface-hover hover:text-text-secondary mt-3"
-            >
-              View Stats
-            </button>
-            <StatsModal
-              open={showStats}
-              onClose={() => setShowStats(false)}
-              stats={stats}
-              gameName="Anagram Scramble"
-              color="teal"
-              maxGuesses={totalWords}
-            />
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  // ── Playing Screen ─────────────────────────────────────────
-  return (
-    <div className="min-h-screen flex items-center justify-center px-4">
-      <div className="w-full max-w-[480px]">
-        {/* Progress */}
-        <div className="flex items-center justify-between mb-4">
-          <span className="text-sm font-medium text-text-muted">
-            Word {current + 1} of {totalWords}
-          </span>
-          <div className="flex gap-1.5">
-            {words.map((_, i) => (
-              <div
-                key={i}
-                className={`h-2 w-6 rounded-full transition-colors ${
-                  i < current
-                    ? results[i]?.solved
-                      ? "bg-green"
-                      : "bg-red-300"
-                    : i === current
-                      ? "bg-teal"
-                      : "bg-border-light"
-                }`}
-              />
-            ))}
-          </div>
-        </div>
-
-        <div className="bg-white rounded-2xl border border-border-light shadow-sm p-6 sm:p-8">
-          {/* Timer bar */}
-          <div className="w-full h-2 bg-surface rounded-full mb-6 overflow-hidden">
-            <div
-              className="h-full rounded-full transition-all duration-1000 ease-linear"
-              style={{
-                width: `${timerPercent}%`,
-                backgroundColor: timerColor,
-              }}
-            />
-          </div>
-
-          {/* Hint */}
-          <div className="text-center mb-2">
-            <span className="inline-block rounded-full bg-teal/10 text-teal px-3 py-1 text-xs font-semibold">
-              {currentWord.hint}
-            </span>
-          </div>
-
-          {/* Letters — show scrambled while playing, solved word when revealed */}
-          <div className="flex justify-center gap-2 my-6">
-            {(revealed ? currentWord.word.split("") : currentWord.scrambled.split("")).map((letter, i) => (
-              <div
-                key={i}
-                className={`w-12 h-14 sm:w-14 sm:h-16 rounded-xl border-2 flex items-center justify-center
-                           text-xl sm:text-2xl font-bold tracking-wider
-                           ${
-                             revealed
-                               ? results[current]?.solved
-                                 ? "border-green bg-green/5 text-green"
-                                 : "border-red-300 bg-red-50 text-red-500"
-                               : "border-border-light bg-surface text-text-primary"
-                           }
-                           ${shake ? "animate-[shake_0.4s_ease-in-out]" : ""}`}
-              >
-                {letter}
-              </div>
-            ))}
-          </div>
-
-
-          {/* Input or next button */}
-          {revealed ? (
-            <div className="text-center">
-              <p className="text-lg font-semibold mb-3">
-                {results[current]?.solved ? (
-                  <span className="text-green">
-                    Correct! ({results[current].timeTaken}s)
-                  </span>
-                ) : (
-                  <span className="text-red-500">
-                    {timeLeft === 0 ? "Time's up!" : "Skipped"}
-                  </span>
-                )}
-              </p>
-              <button
-                onClick={handleNext}
-                className="rounded-full bg-teal px-6 py-2.5 text-sm font-semibold
-                           text-white hover:bg-teal/90 transition-colors"
-              >
-                {current + 1 >= totalWords ? "See Results" : "Next Word"}
-              </button>
-            </div>
-          ) : (
-            <div className="space-y-3">
-              <input
-                ref={inputRef}
-                type="text"
-                value={guess}
-                onChange={(e) => setGuess(e.target.value.toUpperCase())}
-                onKeyDown={handleKeyDown}
-                maxLength={currentWord.word.length}
-                placeholder="Type your answer..."
-                className={`w-full rounded-xl border-2 px-4 py-3 text-center text-lg
-                           font-semibold tracking-widest uppercase
-                           focus:outline-none focus:border-teal
-                           ${shake ? "border-red-400" : "border-border-light"}`}
-                autoComplete="off"
-                autoCapitalize="characters"
-              />
-              <div className="flex gap-3 justify-center">
-                <button
-                  onClick={handleSubmit}
-                  disabled={guess.trim().length === 0}
-                  className="rounded-full bg-teal px-6 py-2.5 text-sm font-semibold
-                             text-white hover:bg-teal/90 transition-colors
-                             disabled:opacity-40 disabled:cursor-not-allowed"
-                >
-                  Submit
-                </button>
-                <button
-                  onClick={handleSkip}
-                  className="rounded-full border border-border-light px-6 py-2.5
-                             text-sm font-semibold text-text-muted hover:bg-surface
-                             transition-colors"
-                >
-                  Skip
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Timer text */}
-        {!revealed && (
-          <div className="text-center mt-3">
-            <span
-              className="text-2xl font-bold font-mono"
-              style={{ color: timerColor }}
-            >
-              {timeLeft}s
-            </span>
-          </div>
-        )}
-      </div>
-
+  return <div className={styles.game}>
+    <div className={styles.top}>
+      <h1>Anagram Scramble</h1>
+      {stage === "results" && <StatsButton onClick={() => setStatsOpen(true)} />}
     </div>
-  );
+    <div className={styles.meta}>
+      <span>{stage === "results" ? "Final score" : `Word ${index + 1} of ${words.length}`}</span>
+      <span>{solved} solved</span>
+    </div>
+    <div className={styles.steps} aria-hidden="true">{words.map((_, i) =>
+      <span key={i} data-state={rounds[i] ? rounds[i].solved ? "yes" : "no" : i === index ? "now" : ""} />
+    )}</div>
+    {stage === "results" ? <div className={styles.end}>
+      <h2>{solved === words.length ? "Perfect round!" : `${solved} of ${words.length} solved`}</h2>
+      <div className={styles.history}>{words.map((w, i) => (
+        <p key={i}><strong>{w.word}</strong> {w.hint}
+          <span>{rounds[i].solved ? rounds[i].time.toFixed(1) + "s" : rounds[i].reason === "time" ? "Time up" : "Skipped"}</span>
+        </p>
+      ))}</div>
+      <div className={styles.buttons}>
+        <button className={styles.primary} onClick={async () => setCopied(await shareOrCopy(share()))}>{copied ? "Copied!" : "Copy result"}</button>
+        <XShareButton getText={share}/>
+      </div>
+      <button className={styles.subtle} onClick={() => {
+        setIndex(0); pick([]); sort([]); say(""); setRounds([]); setCopied(false);
+        locked.current = false; clock.reset(); setStage("intro");
+      }}>Play again</button>
+      <StatsModal metric="score" open={statsOpen} onClose={() => setStatsOpen(false)} stats={stats} gameName="Anagram Scramble" color="teal" />
+    </div> : <section className={styles.pad}>
+      <div className={styles.clock} data-short={clock.left <= 5}>
+        <div><span style={{width: (result ? 0 : clock.left * 100 / seconds) + "%"}} /></div>
+        <strong>{result ? result.time.toFixed(1) : Math.ceil(clock.left)}s</strong>
+      </div>
+      <p className={styles.clue}>{current.hint}</p>
+      <div className={styles.rack} aria-label="Your answer" data-result={result ? result.solved ? "yes" : "no" : ""}>
+        {rack.map((_, i) => <button key={i} aria-label={result ? answer[i] : picks[i] !== undefined ? "Remove " + rack[picks[i]] : "Empty slot"}
+          disabled={!!result || picks[i] === undefined} onClick={() => remove(i)}>{result ? answer[i] : rack[picks[i]]}</button>)}
+      </div>
+      <div role="status" className={styles.feedback} data-error={message !== "" && !result}>
+        {result ? result.solved ? `Correct in ${result.time.toFixed(1)}s!` : result.reason === "time" ? "Time’s up!" : "Skipped" :
+          message || (picks.length ? "Tap a letter above to put it back." : "Tap the tiles or type a word.")}
+      </div>
+      {result ? <div className={styles.buttons}>
+        <button onClick={next} className={styles.primary}>{index === words.length - 1 ? "See results" : "Next word"}</button>
+      </div> : <>
+        <div className={styles.rack} data-tiles="true">
+          {slots.map(i => <button key={i} onClick={() => add(i)} disabled={picks.includes(i)}>{rack[i]}</button>)}
+        </div>
+        <div className={styles.buttons}>
+          <button onClick={() => sort(reshuffle(slots, rack, answer))}>Shuffle</button>
+          <button onClick={() => { pick([]); say(""); }} disabled={!picks.length}>Clear</button>
+          <button onClick={submit} className={styles.primary} disabled={picks.length !== rack.length}>Submit</button>
+        </div>
+        <button className={styles.subtle} onClick={() => finish("skip")}>Skip word</button>
+      </>}
+    </section>}
+  </div>;
 }

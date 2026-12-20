@@ -42,7 +42,8 @@ export default function SkyHopperPage() {
           <li>Gravity constantly pulls you down — you need to keep tapping to stay airborne.</li>
           <li>Navigate through the gaps between pipes without touching them.</li>
           <li>Each pipe you pass earns one point. Your score resets when you crash.</li>
-          <li>Try to beat your high score — every point earned is a victory.</li>
+          <li>Collect three stars in the gaps to earn a shield. It absorbs one pipe hit. The ground and ceiling still end the run.</li>
+          <li>Tap Pause or press P to take a break.</li>
         </ol>
 
         <h2 className="text-lg font-semibold text-zinc-700 dark:text-zinc-300">

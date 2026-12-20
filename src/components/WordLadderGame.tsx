@@ -185,7 +185,6 @@ export default function WordLadderGame({ puzzle, date }: Props) {
     if (word === puzzle.end) {
       setGameState("won");
       recordGame(true, newChain.length - 1);
-      setTimeout(() => setShowStats(true), 800);
       const streak = loadStreak();
       const yesterday = new Date(date + "T00:00:00Z");
       yesterday.setUTCDate(yesterday.getUTCDate() - 1);
@@ -201,7 +200,6 @@ export default function WordLadderGame({ puzzle, date }: Props) {
       // Used all steps without reaching the end
       setGameState("lost");
       recordGame(false, MAX_STEPS);
-      setTimeout(() => setShowStats(true), 800);
       const streak = loadStreak();
       saveStreak({ ...streak, current: 0, lastDate: date });
     }
@@ -543,6 +541,7 @@ export default function WordLadderGame({ puzzle, date }: Props) {
       </div>
 
       <StatsModal
+        metric="steps"
         open={showStats}
         onClose={() => setShowStats(false)}
         stats={gameStats}

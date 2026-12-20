@@ -80,7 +80,8 @@ export function useGameStats(gameSlug: string, puzzleDate: string) {
     (won: boolean, guessCount: number) => {
       setStats((prev) => {
         // Prevent double-recording for the same date
-        if (prev.lastPlayedDate === puzzleDate) return prev;
+        // Replays and older archive puzzles must not roll back today's streak.
+        if (prev.lastPlayedDate >= puzzleDate) return prev;
 
         const newStreak = won
           ? isConsecutiveDay(prev.lastPlayedDate, puzzleDate)

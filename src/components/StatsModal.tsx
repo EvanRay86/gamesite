@@ -20,6 +20,7 @@ interface Props {
   gameName: string;
   color: GameColor;
   maxGuesses?: number;
+  metric?: "guesses" | "mistakes" | "score" | "words" | "steps" | "none";
 }
 
 export default function StatsModal({
@@ -29,18 +30,16 @@ export default function StatsModal({
   gameName,
   color,
   maxGuesses,
+  metric = "guesses",
 }: Props) {
-  const overlayRef = useRef<HTMLDivElement>(null);
+  const overlayRef = useRef<HTMLDialogElement>(null);
 
-  // Close on Escape
   useEffect(() => {
-    if (!open) return;
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", handler);
-    return () => window.removeEventListener("keydown", handler);
-  }, [open, onClose]);
+    const dialog = overlayRef.current;
+    if (!open || !dialog) return;
+    dialog.showModal();
+    return () => dialog.close();
+  }, [open]);
 
   if (!open) return null;
 
@@ -56,7 +55,7 @@ export default function StatsModal({
 
   // Generate distribution keys (1..maxGuesses + "X")
   const distKeys: string[] = [];
-  if (maxGuesses) {
+  if (maxGuesses && metric !== "score") {
     for (let i = 1; i <= maxGuesses; i++) distKeys.push(String(i));
   } else {
     // Fallback: use whatever keys exist, sorted
@@ -68,14 +67,18 @@ export default function StatsModal({
   distKeys.push("X");
 
   return (
-    <div
+    <dialog
       ref={overlayRef}
+      aria-label={gameName + " statistics"}
+      onCancel={onClose}
+      onKeyDown={e => e.stopPropagation()}
+      onKeyUp={e => e.stopPropagation()}
       onClick={(e) => {
         if (e.target === overlayRef.current) onClose();
       }}
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm animate-[fade-in_0.2s_ease]"
+      className="m-auto max-h-[86dvh] overflow-y-auto overscroll-contain w-[92vw] max-w-sm rounded-2xl bg-[#1a1a2e] backdrop:bg-black/50 backdrop:backdrop-blur-sm"
     >
-      <div className="bg-[#1a1a2e] rounded-2xl shadow-2xl w-[90vw] max-w-sm p-6 relative animate-[fade-up_0.3s_ease_forwards]">
+      <div className="bg-[#1a1a2e] rounded-2xl shadow-2xl w-full p-6 relative animate-[fade-up_0.3s_ease_forwards]">
         {/* Close button */}
         <button
           onClick={onClose}
@@ -109,10 +112,10 @@ export default function StatsModal({
         </div>
 
         {/* Guess distribution */}
-        {distKeys.some((k) => (dist[k] || 0) > 0) && (
+        {metric !== "none" && distKeys.some((k) => (dist[k] || 0) > 0) && (
           <div>
             <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-400 mb-3">
-              Guess Distribution
+              {{ guesses: "Guesses", mistakes: "Mistakes", score: "Score", words: "Words found", steps: "Steps" }[metric]} in wins
             </h3>
             <div className="space-y-1.5">
               {distKeys.map((key) => {
@@ -121,13 +124,14 @@ export default function StatsModal({
 
                 return (
                   <div key={key} className="flex items-center gap-2 text-sm">
-                    <span className="w-4 text-right text-gray-400 font-mono text-xs shrink-0">
-                      {key}
+                    <span className="w-10 text-right text-gray-400 font-mono text-xs shrink-0">
+                      {key === "X" ? "Lost" : metric === "mistakes" ? Number(key) - 1 : key}
                     </span>
                     <div className="flex-1 h-5 relative">
                       <div
-                        className="h-full rounded-sm flex items-center justify-end px-1.5 text-[11px] font-bold text-white transition-all duration-500"
+                        className="h-full rounded-sm flex items-center justify-end px-1.5 text-[11px] font-bold transition-all duration-500"
                         style={{
+                          color: key === "X" ? "#fff" : "#130e1e",
                           width: `${Math.max(pct, count > 0 ? 8 : 0)}%`,
                           backgroundColor: key === "X" ? "#666" : accent,
                           minWidth: count > 0 ? "20px" : "0",
@@ -150,6 +154,6 @@ export default function StatsModal({
           </p>
         )}
       </div>
-    </div>
+    </dialog>
   );
 }

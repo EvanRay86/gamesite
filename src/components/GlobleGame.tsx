@@ -157,7 +157,6 @@ export default function GlobleGame() {
         if (mode === "daily") {
           recordGame(true, updated.length);
         }
-        setShowStats(true);
       }
     },
     [won, guesses, target, recordGame, mode, setGuesses],

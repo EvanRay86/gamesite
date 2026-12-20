@@ -1,7 +1,7 @@
 "use client";
 
 import GameIntro from "@/components/catalog/GameIntro";
-import { useState, useCallback, useMemo, useEffect, useRef } from "react";
+import { useState, useCallback, useMemo, useEffect } from "react";
 import type { Top5Puzzle, Top5Item } from "@/types/top5";
 import { useReorder } from "@/lib/use-reorder";
 import { shareOrCopy } from "@/lib/share";
@@ -67,8 +67,6 @@ export default function Top5Game({ puzzle }: { puzzle: Top5Puzzle }) {
 
   const [order, setOrder] = useState<Top5Item[]>(initialOrder);
   const [scores, setScores] = useState<number[] | null>(null);
-  const [kbFocusIdx, setKbFocusIdx] = useState(0);
-  const listRef = useRef<HTMLDivElement>(null);
   const [showStats, setShowStats] = useState(false);
 
   const { stats, recordGame } = useGameStats("top-5", puzzle.puzzle_date);
@@ -82,57 +80,13 @@ export default function Top5Game({ puzzle }: { puzzle: Top5Puzzle }) {
     if (screen === "results" && scores) {
       const total = scores.reduce((a, b) => a + b, 0);
       recordGame(total >= 6, total);
-      setTimeout(() => setShowStats(true), 1000);
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [screen]);
 
   const {
-    containerRef,
-    activeIndex,
-    overIndex,
-    selectedIndex,
-    handlePointerDown,
-    handlePointerMove,
-    handlePointerUp,
-    handleTap,
+    listProps, rowProps, activeIndex, overIndex, selectedIndex, kbFocusIdx, announcement,
   } = useReorder(order, setOrder);
-
-  // Keyboard reordering: focus item with Up/Down, Shift+Up/Down to move item
-  const handleListKeyDown = useCallback(
-    (e: React.KeyboardEvent) => {
-      if (e.key === "ArrowDown" && !e.shiftKey) {
-        e.preventDefault();
-        setKbFocusIdx((prev) => Math.min(prev + 1, order.length - 1));
-      } else if (e.key === "ArrowUp" && !e.shiftKey) {
-        e.preventDefault();
-        setKbFocusIdx((prev) => Math.max(prev - 1, 0));
-      } else if (e.key === "ArrowDown" && e.shiftKey) {
-        e.preventDefault();
-        setKbFocusIdx((prev) => {
-          if (prev >= order.length - 1) return prev;
-          setOrder((o) => {
-            const next = [...o];
-            [next[prev], next[prev + 1]] = [next[prev + 1], next[prev]];
-            return next;
-          });
-          return prev + 1;
-        });
-      } else if (e.key === "ArrowUp" && e.shiftKey) {
-        e.preventDefault();
-        setKbFocusIdx((prev) => {
-          if (prev <= 0) return prev;
-          setOrder((o) => {
-            const next = [...o];
-            [next[prev], next[prev - 1]] = [next[prev - 1], next[prev]];
-            return next;
-          });
-          return prev - 1;
-        });
-      }
-    },
-    [order.length]
-  );
 
   const handleSubmit = useCallback(() => {
     const s: number[] = order.map((item, i) => {
@@ -149,6 +103,7 @@ export default function Top5Game({ puzzle }: { puzzle: Top5Puzzle }) {
 
     // Streak
     const streakData = loadStreak();
+    if (streakData.lastDate >= puzzle.puzzle_date) return;
     const total = s.reduce((a, b) => a + b, 0);
     if (total >= 6) {
       const newStreak = isConsecutiveDay(streakData.lastDate, puzzle.puzzle_date)
@@ -204,7 +159,7 @@ export default function Top5Game({ puzzle }: { puzzle: Top5Puzzle }) {
     else if (total >= 6) remark = "Solid knowledge!";
 
     return (
-      <div className="min-h-[calc(100vh-3.5rem)] flex flex-col items-center justify-center px-4 py-8 animate-[fade-up_0.5s_ease_forwards]">
+      <div className="min-h-[calc(100svh-3.6rem)] flex flex-col items-center justify-center px-4 py-5 animate-[fade-up_0.5s_ease_forwards]">
         <h2 className="font-body text-4xl font-extrabold text-text-primary mb-2">
           {remark}
         </h2>
@@ -286,6 +241,7 @@ export default function Top5Game({ puzzle }: { puzzle: Top5Puzzle }) {
         </button>
 
         <StatsModal
+          metric="score"
           open={showStats}
           onClose={() => setShowStats(false)}
           stats={stats}
@@ -298,23 +254,23 @@ export default function Top5Game({ puzzle }: { puzzle: Top5Puzzle }) {
 
   // ── Playing ───────────────────────────────────────────────
   return (
-    <div className="min-h-[calc(100vh-3.5rem)] flex flex-col items-center justify-center px-4 py-8">
+    <div className="min-h-[calc(100svh-3.6rem)] flex flex-col items-center justify-center px-4 py-5">
       <h2 className="font-body text-2xl sm:text-3xl font-extrabold text-text-primary mb-2 text-center">
         {puzzle.category}
       </h2>
-      <p className="text-text-dim text-sm mb-6">
+      <p className="text-text-dim text-sm mb-1">
         Rank from #1 (highest) to #5 (lowest)
       </p>
 
+      <p className="min-h-6 mb-3 text-center text-sm font-semibold text-[#52418e]" role="status">
+        {selectedIndex !== null ? `Tap another row to swap with #${selectedIndex + 1}` : "Drag to move or tap two rows to swap"}
+        <span className="sr-only">{announcement}</span>
+      </p>
       <div
-        ref={containerRef as React.RefObject<HTMLDivElement>}
+        {...listProps}
         role="listbox"
         aria-label="Ranking list — use Arrow keys to navigate, Shift+Arrow to reorder"
-        tabIndex={0}
-        onKeyDown={handleListKeyDown}
-        className="w-full max-w-md space-y-2 mb-8 outline-none"
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerUp}
+        className="w-full max-w-md space-y-2 mb-5 outline-none"
       >
         {order.map((item, i) => {
           const isDragging = activeIndex === i;
@@ -326,26 +282,24 @@ export default function Top5Game({ puzzle }: { puzzle: Top5Puzzle }) {
             <div
               key={item.name}
               role="option"
-              aria-selected={isSelected || isKbFocused}
+              {...rowProps(i)}
               aria-label={`Position ${i + 1}: ${item.name}`}
-              onPointerDown={(e) => handlePointerDown(i, e)}
-              onClick={() => handleTap(i)}
-              className={`flex items-center gap-3 rounded-xl border px-4 py-4 cursor-grab select-none
+              className={`flex items-center gap-3 rounded-xl border px-4 py-3.5 cursor-grab select-none
                          transition-all duration-150
                          ${isDragging ? "opacity-50 scale-95" : ""}
                          ${isOver ? "border-amber shadow-md" : "border-border-light"}
-                         ${isSelected ? "border-amber bg-amber/10 ring-2 ring-amber/30" : "bg-surface/80"}
+                         ${isSelected ? "border-amber bg-amber/10 ring-2 ring-amber/30" : "bg-white shadow-sm"}
                          ${isKbFocused && !isSelected ? "ring-2 ring-sky/50" : ""}
                          hover:bg-surface-hover active:scale-[0.98]`}
               style={{ touchAction: "none" }}
             >
-              <div className="w-8 h-8 rounded-full bg-amber/15 text-amber flex items-center justify-center text-sm font-bold shrink-0">
+              <div className="w-8 h-8 rounded-full bg-amber/15 text-[#845309] flex items-center justify-center text-sm font-bold shrink-0">
                 {i + 1}
               </div>
               <span className="text-text-primary font-medium text-base">
                 {item.name}
               </span>
-              <div className="ml-auto text-text-dim/40">
+              <div className="ml-auto text-text-dim">
                 <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
                   <circle cx="5" cy="3" r="1.5" />
                   <circle cx="11" cy="3" r="1.5" />
@@ -362,11 +316,8 @@ export default function Top5Game({ puzzle }: { puzzle: Top5Puzzle }) {
 
       <button
         onClick={handleSubmit}
-        className="bg-gradient-to-br from-amber to-coral text-white border-none
-                   px-10 py-4 rounded-full text-lg font-bold cursor-pointer
-                   shadow-[0_4px_24px_rgba(247,183,49,0.3)]
-                   hover:scale-105 hover:shadow-[0_6px_32px_rgba(247,183,49,0.5)]
-                   transition-all duration-200"
+        disabled={activeIndex !== null}
+        className="w-full max-w-md rounded-full bg-[#27243e] hover:bg-[#403866] py-3.5 text-base font-bold text-white cursor-pointer disabled:bg-surface disabled:text-text-muted disabled:cursor-default transition-colors"
       >
         Submit Ranking
       </button>

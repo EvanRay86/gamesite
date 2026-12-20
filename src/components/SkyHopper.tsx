@@ -1,5 +1,7 @@
 "use client";
 
+import { startArcadeLoop } from "@/lib/fixed-step";
+import { ArcadeHeader, PauseScreen, useArcadePause } from "./ArcadePause";
 import { useState, useEffect, useCallback, useRef } from "react";
 
 // ── Constants ────────────────────────────────────────────────────────────────
@@ -47,6 +49,8 @@ interface Pipe {
   x: number;
   topH: number; // height of top pipe
   scored: boolean;
+  collected?: boolean;
+  protected?: boolean;
 }
 
 interface Cloud {
@@ -69,11 +73,13 @@ function clamp(v: number, min: number, max: number) {
 export default function SkyHopper() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
-  const rafRef = useRef<number>(0);
   const frameRef = useRef(0);
 
   const stateRef = useRef<GameState>("idle");
   const scoreRef = useRef(0);
+  const stars = useRef(0);
+  const notice = useRef({ label: "", frames: 0 });
+  const diedAt = useRef(0);
   const bestRef = useRef(0);
 
   const birdRef = useRef<Bird>({
@@ -88,6 +94,8 @@ export default function SkyHopper() {
   const groundOffsetRef = useRef(0);
 
   const [displayState, setDisplayState] = useState<GameState>("idle");
+  const controls = useArcadePause(displayState === "playing");
+  const paused = controls.pausedRef;
   const [displayScore, setDisplayScore] = useState(0);
   const [displayBest, setDisplayBest] = useState(0);
   const [scale, setScale] = useState(1);
@@ -110,8 +118,8 @@ export default function SkyHopper() {
       if (!wrapperRef.current) return;
       const parent = wrapperRef.current.parentElement;
       if (!parent) return;
-      const maxW = Math.min(parent.clientWidth - 16, CANVAS_W);
-      const maxH = window.innerHeight - 180;
+      const maxW = Math.min(parent.clientWidth - 28, CANVAS_W);
+      const maxH = Math.max(240, window.innerHeight - 205);
       const s = Math.min(maxW / CANVAS_W, maxH / CANVAS_H, 1);
       setScale(s);
     }
@@ -146,6 +154,8 @@ export default function SkyHopper() {
     scoreRef.current = 0;
     frameRef.current = 0;
     groundOffsetRef.current = 0;
+    stars.current = 0;
+    notice.current.frames = 0;
     setDisplayScore(0);
   }, []);
 
@@ -159,7 +169,7 @@ export default function SkyHopper() {
     } else if (state === "playing") {
       birdRef.current.vy = FLAP_FORCE;
     } else if (state === "dead") {
-      // restart after short delay handled by timeout
+      if (performance.now() - diedAt.current < 375) return;
       resetGame();
       stateRef.current = "playing";
       setDisplayState("playing");
@@ -170,6 +180,9 @@ export default function SkyHopper() {
   // Input handlers
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
+      if (paused.current || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey ||
+          (e.target instanceof HTMLElement && e.target.closest("nav, dialog, input, textarea"))) return;
+      if (e.repeat) return;
       if (e.code === "Space" || e.code === "ArrowUp") {
         e.preventDefault();
         flap();
@@ -229,6 +242,24 @@ export default function SkyHopper() {
       const bottomH = playH - bottomY;
       const capH = 24;
       const capOverhang = 4;
+      if (!pipe.collected && stars.current < 3) {
+        ctx.save();
+        ctx.translate(pipe.x + PIPE_WIDTH / 2, pipe.topH + PIPE_GAP / 2);
+        ctx.fillStyle = "#ffdf47";
+        ctx.lineJoin = "round";
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = "#ac6312";
+        ctx.beginPath();
+        for (let i = 0; i < 10; i++) {
+          const angle = i * Math.PI / 5 - Math.PI / 2;
+          const r = i % 2 ? 6 : 13;
+          ctx.lineTo(Math.cos(angle) * r, Math.sin(angle) * r);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
 
       // Top pipe body
       ctx.fillStyle = PIPE_COLOR;
@@ -312,7 +343,7 @@ export default function SkyHopper() {
     if (!canvas) return;
     const ctx = canvas.getContext("2d")!;
 
-    function loop() {
+    function loop(render: boolean) {
       const state = stateRef.current;
       const bird = birdRef.current;
       const pipes = pipesRef.current;
@@ -337,6 +368,7 @@ export default function SkyHopper() {
       } else if (state === "playing") {
         frameRef.current++;
 
+        if (notice.current.frames > 0) notice.current.frames--;
         // Bird physics
         bird.vy += GRAVITY;
         bird.y += bird.vy;
@@ -360,6 +392,14 @@ export default function SkyHopper() {
           const p = pipes[i];
           p.x -= PIPE_SPEED;
 
+          // Charge one shield by threading three centers. A star is collected only once.
+          if (!p.collected && !p.protected && stars.current < 3 &&
+              Math.hypot(p.x + PIPE_WIDTH / 2 - bird.x, p.topH + PIPE_GAP / 2 - bird.y) < 29) {
+            p.collected = true;
+            stars.current++;
+            notice.current = { label: stars.current === 3 ? "Shield ready!" : "+1 star", frames: 48 };
+          }
+
           // Score
           if (!p.scored && p.x + PIPE_WIDTH < bird.x) {
             p.scored = true;
@@ -382,31 +422,18 @@ export default function SkyHopper() {
           die();
         }
 
-        // Pipes (circle-rect collision)
         for (const p of pipes) {
-          const bx = bird.x;
-          const by = bird.y;
-          const br = BIRD_RADIUS - 2; // slight forgiveness
-
-          // Check top pipe
-          if (
-            bx + br > p.x &&
-            bx - br < p.x + PIPE_WIDTH &&
-            by - br < p.topH
-          ) {
-            die();
-            break;
-          }
-          // Check bottom pipe
-          const bottomY = p.topH + PIPE_GAP;
-          if (
-            bx + br > p.x &&
-            bx - br < p.x + PIPE_WIDTH &&
-            by + br > bottomY
-          ) {
-            die();
-            break;
-          }
+          const radius = BIRD_RADIUS - 2;
+          const overlap = bird.x + radius > p.x && bird.x - radius < p.x + PIPE_WIDTH;
+          if (stateRef.current !== "playing" || !overlap || p.protected ||
+              (bird.y - radius >= p.topH && bird.y + radius <= p.topH + PIPE_GAP)) continue;
+          if (stars.current < 3) { die(); break; }
+          stars.current = 0;
+          p.protected = true;
+          p.collected = true;
+          bird.y = clamp(bird.y, p.topH + BIRD_RADIUS + 7, p.topH + PIPE_GAP - BIRD_RADIUS - 7);
+          bird.vy = bird.y > p.topH + PIPE_GAP / 2 ? -4 : 0;
+          notice.current = { label: "Shield save!", frames: 55 };
         }
       } else if (state === "dead") {
         // Bird falls
@@ -420,6 +447,7 @@ export default function SkyHopper() {
         bird.rotation = Math.PI / 2;
       }
 
+      if (!render) return;
       // ── Draw ──
       // Sky gradient
       const grad = ctx.createLinearGradient(0, 0, 0, CANVAS_H);
@@ -437,12 +465,42 @@ export default function SkyHopper() {
       // Ground
       drawGround(ctx, groundOffsetRef.current);
 
+      if (stars.current === 3 && state === "playing") {
+        ctx.beginPath();
+        ctx.arc(bird.x, bird.y, BIRD_RADIUS + 10, 0, Math.PI * 2);
+        ctx.fillStyle = "#d6fcff80";
+        ctx.fill();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = "#ffffff";
+        ctx.stroke();
+      }
       // Bird
       drawBird(ctx, bird);
 
       // Score (during play)
       if (state === "playing") {
         ctx.save();
+        ctx.fillStyle = "#163453ca";
+        ctx.beginPath();
+        ctx.roundRect(10, 12, 86, 32, 16);
+        ctx.fill();
+        ctx.font = "bold 18px sans-serif";
+        for (let i = 0; i < 3; i++) {
+          ctx.fillStyle = i < stars.current ? "#ffe05b" : "#d0ddeb";
+          ctx.fillText(i < stars.current ? "★" : "☆", 22 + i * 23, 34);
+        }
+        ctx.textAlign = "center";
+        if (notice.current.frames > 0) {
+          ctx.save();
+          ctx.globalAlpha = Math.min(1, notice.current.frames / 14);
+          const y = 119 - (55 - notice.current.frames) * .4;
+          ctx.lineWidth = 4;
+          ctx.strokeStyle = "#173957";
+          ctx.strokeText(notice.current.label, CANVAS_W / 2, y);
+          ctx.fillStyle = "#fff4a2";
+          ctx.fillText(notice.current.label, CANVAS_W / 2, y);
+          ctx.restore();
+        }
         ctx.font = "bold 48px 'Outfit', sans-serif";
         ctx.textAlign = "center";
         ctx.fillStyle = "rgba(0,0,0,0.15)";
@@ -455,11 +513,11 @@ export default function SkyHopper() {
         ctx.restore();
       }
 
-      rafRef.current = requestAnimationFrame(loop);
     }
 
     function die() {
       if (stateRef.current !== "playing") return;
+      diedAt.current = performance.now();
       stateRef.current = "dead";
       setDisplayState("dead");
       if (scoreRef.current > bestRef.current) {
@@ -471,17 +529,14 @@ export default function SkyHopper() {
       }
     }
 
-    rafRef.current = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(rafRef.current);
+    return startArcadeLoop(loop, paused);
   }, [drawBird, drawPipe, drawGround, drawCloud]);
 
   return (
-    <div className="flex flex-col items-center justify-center py-6 px-2 select-none">
-      <h1 className="text-2xl sm:text-3xl font-bold text-text-primary mb-1 font-display">
-        Sky Hopper
-      </h1>
-      <p className="text-text-dim text-sm mb-4">
-        Tap or press Space to flap!
+    <div className="flex flex-col items-center justify-center py-3 px-3 select-none">
+      <ArcadeHeader title="Sky Hopper" controls={controls} />
+      <p className="text-text-dim text-sm text-center mb-3">
+        Tap or press Space to flap. Collect 3 stars for a shield.
       </p>
 
       <div
@@ -493,10 +548,12 @@ export default function SkyHopper() {
           touchAction: "none",
         }}
         onPointerDown={(e) => {
+          if (paused.current) return;
           e.preventDefault();
           flap();
         }}
       >
+        <PauseScreen controls={controls} />
         <canvas
           ref={canvasRef}
           width={CANVAS_W}
@@ -512,12 +569,12 @@ export default function SkyHopper() {
         {displayState === "idle" && (
           <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/20">
             <div className="bg-white/90 backdrop-blur-sm rounded-2xl px-8 py-6 text-center shadow-lg">
-              <p className="text-4xl mb-2">🐦</p>
+              <p className="text-3xl font-bold text-[#c37b09] mb-2">★ ★ ★</p>
               <p className="text-lg font-bold text-text-primary mb-1">
                 Ready to hop?
               </p>
               <p className="text-sm text-text-dim mb-3">
-                Tap anywhere or press Space
+                Tap to flap. Aim for the stars.
               </p>
               {displayBest > 0 && (
                 <p className="text-xs text-text-dim">
@@ -545,7 +602,7 @@ export default function SkyHopper() {
                   <p className="text-2xl font-bold text-amber">{displayBest}</p>
                 </div>
               </div>
-              <p className="text-xs text-text-dim">Tap to play again</p>
+              <p className="text-xs text-text-dim">Tap or press Space to try again</p>
             </div>
           </div>
         )}

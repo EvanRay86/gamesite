@@ -60,7 +60,6 @@ export default function EmojiWordGame({
       const solvedCount = results.filter((r) => r.solved).length;
       const totalRounds = rounds.length;
       recordGame(solvedCount === totalRounds, solvedCount);
-      setTimeout(() => setShowStats(true), 1000);
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [screen]);
@@ -288,6 +287,7 @@ export default function EmojiWordGame({
             </button>
 
             <StatsModal
+              metric="score"
               open={showStats}
               onClose={() => setShowStats(false)}
               stats={stats}

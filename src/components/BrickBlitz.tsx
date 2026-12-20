@@ -1,5 +1,7 @@
 "use client";
 
+import { startArcadeLoop } from "@/lib/fixed-step";
+import { ArcadeHeader, PauseScreen, useArcadePause } from "./ArcadePause";
 import { useState, useEffect, useCallback, useRef } from "react";
 
 // ── Constants ────────────────────────────────────────────────────────────────
@@ -190,7 +192,6 @@ function buildLevel(level: number): Brick[] {
 export default function BrickBlitz() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
-  const rafRef = useRef<number>(0);
   const frameRef = useRef(0);
 
   // Game state (mutable, read inside the rAF loop)
@@ -220,6 +221,8 @@ export default function BrickBlitz() {
 
   // Display state (drives React HUD/overlays)
   const [displayState, setDisplayState] = useState<GameState>("idle");
+  const controls = useArcadePause(displayState === "playing");
+  const paused = controls.pausedRef;
   const [score, setScore] = useState(0);
   const [best, setBest] = useState(0);
   const [level, setLevel] = useState(1);
@@ -251,7 +254,7 @@ export default function BrickBlitz() {
       if (!wrapperRef.current) return;
       const parent = wrapperRef.current.parentElement;
       if (!parent) return;
-      const maxW = Math.min(parent.clientWidth - 16, CANVAS_W);
+      const maxW = Math.min(parent.clientWidth - 28, CANVAS_W);
       const maxH = window.innerHeight - 220;
       const s = Math.min(maxW / CANVAS_W, maxH / CANVAS_H, 1);
       setScale(s > 0 ? s : 1);
@@ -418,10 +421,16 @@ export default function BrickBlitz() {
     [],
   );
 
+  useEffect(() => {
+    if (controls.paused) keysRef.current = { left: false, right: false };
+  }, [controls.paused]);
+
   // ── Input ──────────────────────────────────────────────────────────────────
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
+      if (paused.current || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey ||
+          (e.target instanceof HTMLElement && e.target.closest("nav, dialog, input, textarea"))) return;
       if (e.code === "Space" || e.code === "ArrowUp") {
         e.preventDefault();
         launch();
@@ -742,6 +751,27 @@ export default function BrickBlitz() {
         ctx.restore();
       }
 
+      // Timed pickups show exactly how much charge remains.
+      if (stateRef.current === "playing") {
+        const active = [
+          { label: "Wide", left: growRef.current, total: GROW_FRAMES, color: POWERS.grow.color },
+          { label: "Slow", left: slowRef.current, total: SLOW_FRAMES, color: POWERS.slow.color },
+          { label: "Laser", left: laserRef.current, total: LASER_FRAMES, color: POWERS.laser.color },
+        ].filter(power => power.left > 0);
+        ctx.save();
+        ctx.font = "bold 16px Outfit, sans-serif";
+        ctx.textAlign = "left";
+        active.forEach((power, i) => {
+          const x = 18 + i * 150;
+          ctx.fillStyle = "#fff";
+          ctx.fillText(power.label + " · " + Math.ceil(power.left / 60) + "s", x, 27);
+          ctx.fillStyle = "#ffffff30";
+          ctx.fillRect(x, 36, 122, 5);
+          ctx.fillStyle = power.color;
+          ctx.fillRect(x, 36, 122 * power.left / power.total, 5);
+        });
+        ctx.restore();
+      }
       // Bricks
       for (const brick of bricksRef.current) {
         if (!brick.alive) continue;
@@ -843,14 +873,12 @@ export default function BrickBlitz() {
       ctx.restore();
     }
 
-    function loop() {
+    function loop(render: boolean) {
       update();
-      draw();
-      rafRef.current = requestAnimationFrame(loop);
+      if (render) draw();
     }
 
-    rafRef.current = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(rafRef.current);
+    return startArcadeLoop(loop, paused);
   }, [addParticles, applyPower, makeReadyBall, setBallAngle, startLevel]);
 
   // ── Render ───────────────────────────────────────────────────────────────
@@ -858,10 +886,8 @@ export default function BrickBlitz() {
   const heart = "♥";
 
   return (
-    <div className="flex flex-col items-center justify-center py-6 px-2 select-none">
-      <h1 className="text-2xl sm:text-3xl font-bold text-text-primary mb-1 font-display">
-        Brick Blitz
-      </h1>
+    <div className="flex flex-col items-center justify-center py-3 px-3 select-none">
+      <ArcadeHeader title="Brick Blitz" controls={controls} />
       <p className="text-text-dim text-sm mb-4">
         Smash every brick. Catch the power-ups. Don&apos;t drop the ball.
       </p>
@@ -873,7 +899,7 @@ export default function BrickBlitz() {
       >
         <div className="flex flex-col items-start">
           <span className="text-[10px] uppercase tracking-wider text-text-dim">Score</span>
-          <span className="text-lg font-bold text-teal tabular-nums leading-none">{score}</span>
+          <span className="text-lg font-bold text-[#017d73] tabular-nums leading-none">{score}</span>
         </div>
         <div className="flex flex-col items-center">
           <span className="text-[10px] uppercase tracking-wider text-text-dim">Level</span>
@@ -881,7 +907,7 @@ export default function BrickBlitz() {
         </div>
         <div className="flex flex-col items-center">
           <span className="text-[10px] uppercase tracking-wider text-text-dim">Best</span>
-          <span className="text-lg font-bold text-amber tabular-nums leading-none">{best}</span>
+          <span className="text-lg font-bold text-[#9a5700] tabular-nums leading-none">{best}</span>
         </div>
         <div className="flex flex-col items-end">
           <span className="text-[10px] uppercase tracking-wider text-text-dim">Lives</span>
@@ -899,13 +925,15 @@ export default function BrickBlitz() {
           height: CANVAS_H * scale,
           touchAction: "none",
         }}
-        onPointerMove={(e) => movePaddleTo(e.clientX)}
+        onPointerMove={(e) => { if (!paused.current) movePaddleTo(e.clientX); }}
         onPointerDown={(e) => {
+          if (paused.current || (e.target instanceof Element && e.target.closest("button"))) return;
           e.preventDefault();
           movePaddleTo(e.clientX);
           launch();
         }}
       >
+        <PauseScreen controls={controls} />
         <canvas
           ref={canvasRef}
           width={CANVAS_W}
@@ -916,8 +944,8 @@ export default function BrickBlitz() {
         {/* Combo badge */}
         {displayState === "playing" && combo >= 5 && (
           <div
-            className="absolute top-2 left-1/2 -translate-x-1/2 rounded-full bg-coral/90 text-white text-xs font-bold px-3 py-1 shadow-lg animate-fade-in"
-            style={{ fontSize: 12 * scale + 4 }}
+            className="absolute bottom-0.5 pointer-events-none left-1/2 -translate-x-1/2 rounded-full bg-coral/90 text-white text-xs font-bold px-3 py-1 shadow-lg animate-fade-in"
+            style={{ fontSize: 13 * scale, lineHeight: 1.1 }}
           >
             {comboMult()}× COMBO
           </div>

@@ -356,7 +356,6 @@ export default function CrosswordGame({ puzzle }: Props) {
     if (allCorrect && Object.keys(userGrid).length > 0) {
       setSolved(true);
       recordGame(true, 1);
-      setTimeout(() => setShowStats(true), 800);
     }
   }, [userGrid, allClues, solved, recordGame]);
 
@@ -751,6 +750,7 @@ export default function CrosswordGame({ puzzle }: Props) {
       </div>
 
       <StatsModal
+        metric="none"
         open={showStats}
         onClose={() => setShowStats(false)}
         stats={stats}

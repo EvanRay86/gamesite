@@ -1,5 +1,7 @@
 "use client";
 
+import { startArcadeLoop } from "@/lib/fixed-step";
+import { ArcadeHeader, PauseScreen, useArcadePause } from "./ArcadePause";
 import { useState, useEffect, useCallback, useRef } from "react";
 
 // ── Constants ────────────────────────────────────────────────────────────────
@@ -550,7 +552,6 @@ function drawCup(ctx: CanvasRenderingContext2D, frame: number) {
 export default function OrbMerge() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
-  const rafRef = useRef<number>(0);
   const frameRef = useRef(0);
   const nextIdRef = useRef(0);
 
@@ -579,6 +580,8 @@ export default function OrbMerge() {
 
   // React state for overlays
   const [displayPhase, setDisplayPhase] = useState<Phase>("menu");
+  const controls = useArcadePause(displayPhase === "playing");
+  const paused = controls.pausedRef;
   const [displayScore, setDisplayScore] = useState(0);
   const [displayBest, setDisplayBest] = useState(0);
   const [scale, setScale] = useState(1);
@@ -603,7 +606,7 @@ export default function OrbMerge() {
       if (!wrapperRef.current) return;
       const parent = wrapperRef.current.parentElement;
       if (!parent) return;
-      const maxW = Math.min(parent.clientWidth - 16, CANVAS_W);
+      const maxW = Math.min(parent.clientWidth - 28, CANVAS_W);
       const maxH = window.innerHeight - 160;
       const s = Math.min(maxW / CANVAS_W, maxH / CANVAS_H, 1);
       setScale(s);
@@ -1103,8 +1106,7 @@ export default function OrbMerge() {
     if (!canvas) return;
     const ctx = canvas.getContext("2d")!;
 
-    function loop() {
-      rafRef.current = requestAnimationFrame(loop);
+    function loop(render: boolean) {
       const frame = frameRef.current++;
       const phase = phaseRef.current;
       const orbs = orbsRef.current;
@@ -1201,6 +1203,7 @@ export default function OrbMerge() {
         if (f.life <= 0) flashRings.splice(i, 1);
       }
 
+      if (!render) return;
       // ── Render ────────────────────────────────────────────────────────
 
       ctx.save();
@@ -1557,14 +1560,13 @@ export default function OrbMerge() {
       ctx.restore();
     }
 
-    loop();
-    return () => cancelAnimationFrame(rafRef.current);
+    return startArcadeLoop(loop, paused);
   }, [physicsStep, checkMerges, updateEyes]);
 
   // ── Pointer tracking ───────────────────────────────────────────────────
   const handlePointerMove = useCallback(
     (e: React.PointerEvent) => {
-      if (phaseRef.current !== "playing") return;
+      if (phaseRef.current !== "playing" || paused.current) return;
       const rect = canvasRef.current?.getBoundingClientRect();
       if (!rect) return;
       const x = ((e.clientX - rect.left) / rect.width) * CANVAS_W;
@@ -1575,6 +1577,7 @@ export default function OrbMerge() {
 
   const handlePointerDown = useCallback(
     (e: React.PointerEvent) => {
+      if (paused.current) return;
       e.preventDefault();
       const phase = phaseRef.current;
 
@@ -1606,6 +1609,8 @@ export default function OrbMerge() {
   // ── Keyboard ───────────────────────────────────────────────────────────
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
+      if (paused.current || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey ||
+          (e.target instanceof HTMLElement && e.target.closest("nav, dialog, input, textarea"))) return;
       if (e.code === "Space" || e.code === "Enter") {
         e.preventDefault();
         const phase = phaseRef.current;
@@ -1633,8 +1638,8 @@ export default function OrbMerge() {
 
   // ── Render JSX ─────────────────────────────────────────────────────────
   return (
-    <section className="flex flex-col items-center gap-4 py-6 px-4">
-      <h1 className="font-display text-2xl text-text-primary">Orb Merge</h1>
+    <section className="flex flex-col items-center gap-2 py-3 px-4">
+      <ArcadeHeader title="Orb Merge" controls={controls} />
 
       <div
         ref={wrapperRef}
@@ -1646,6 +1651,7 @@ export default function OrbMerge() {
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
       >
+        <PauseScreen controls={controls} />
         <canvas
           ref={canvasRef}
           width={CANVAS_W}

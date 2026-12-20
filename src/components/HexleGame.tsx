@@ -20,15 +20,15 @@ const KEYBOARD_ROWS = [
 ];
 
 const STATUS_COLORS: Record<LetterStatus, string> = {
-  correct: "bg-amber text-white border-amber",
-  present: "bg-teal text-white border-teal",
+  correct: "bg-amber text-[#422608] border-amber",
+  present: "bg-teal text-[#063d37] border-teal",
   absent: "bg-[#3a3a4a] text-white border-[#3a3a4a]",
   empty: "bg-surface border-border-light text-text-primary",
 };
 
 const KEYBOARD_COLORS: Record<LetterStatus, string> = {
-  correct: "bg-amber text-white",
-  present: "bg-teal text-white",
+  correct: "bg-amber text-[#422608]",
+  present: "bg-teal text-[#063d37]",
   absent: "bg-[#3a3a4a] text-white",
   empty: "bg-surface text-text-primary",
 };
@@ -82,6 +82,20 @@ export default function HexleGame({ answer, puzzleDate }: Props) {
   const gameRef = useRef<HTMLDivElement>(null);
   const { stats, recordGame } = useGameStats("hexle", puzzleDate);
 
+  const completed = guesses.length >= MAX_GUESSES || guesses.at(-1)?.letters.join("") === answer;
+  const saveKey = "gamesite:hexle:" + puzzleDate;
+  useEffect(() => {
+    try {
+      const saved: unknown = JSON.parse(localStorage.getItem(saveKey) ?? "[]");
+      if (!Array.isArray(saved) || !saved.length || saved.length > MAX_GUESSES ||
+          !saved.every(word => typeof word === "string" && /^[A-Z]{6}$/.test(word))) return;
+      const rows = saved.map(word => ({ letters: word.split(""), statuses: evaluateGuess(word, answer) }));
+      setGuesses(rows);
+      setWon(saved.at(-1) === answer);
+      setGameOver(saved.length === MAX_GUESSES || saved.at(-1) === answer);
+    } catch { /* Storage can be disabled. */ }
+  }, [answer, saveKey]);
+
   // Load streak from localStorage
   useEffect(() => {
     try {
@@ -95,6 +109,7 @@ export default function HexleGame({ answer, puzzleDate }: Props) {
       const data = JSON.parse(localStorage.getItem("hexle-stats") || "{}");
       const lastDate = data.lastDate || "";
       const today = puzzleDate;
+      if (lastDate >= today) return;
 
       if (didWin) {
         // Check if streak continues (played yesterday or first game)
@@ -128,11 +143,13 @@ export default function HexleGame({ answer, puzzleDate }: Props) {
 
   // Keyboard handler
   useEffect(() => {
-    if (showSplash || gameOver) return;
+    if (showSplash || gameOver || completed || showStats || revealingRow >= 0) return;
 
     const handleKey = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const key = e.key.toUpperCase();
+      if (key === "ENTER" && e.target instanceof HTMLButtonElement && e.target.matches(":focus-visible")) return;
+      if (key === "ENTER" || key === "BACKSPACE") e.preventDefault();
 
       if (key === "ENTER") {
         handleSubmit();
@@ -160,7 +177,12 @@ export default function HexleGame({ answer, puzzleDate }: Props) {
       return;
     }
 
-    if (!isValidGuess(currentGuess)) {
+    if (guesses.some(row => row.letters.join("") === currentGuess)) {
+      showToast("You already tried that word");
+      return;
+    }
+
+    if (currentGuess !== answer && !isValidGuess(currentGuess)) {
       setShakeRow(true);
       setTimeout(() => setShakeRow(false), 500);
       showToast("Not a valid word");
@@ -179,6 +201,13 @@ export default function HexleGame({ answer, puzzleDate }: Props) {
     const isWin = currentGuess === answer;
     const isLoss = !isWin && newGuesses.length >= MAX_GUESSES;
 
+    try {
+      localStorage.setItem(saveKey, JSON.stringify(newGuesses.map(row => row.letters.join(""))));
+    } catch { /* Keep playing in memory. */ }
+    if (isWin || isLoss) {
+      saveStats(isWin, newGuesses.length);
+      recordGame(isWin, newGuesses.length);
+    }
     // Wait for flip animation to finish before showing result
     setTimeout(() => {
       setRevealingRow(-1);
@@ -189,23 +218,17 @@ export default function HexleGame({ answer, puzzleDate }: Props) {
         setTimeout(() => {
           setWon(true);
           setGameOver(true);
-          saveStats(true, newGuesses.length);
-          recordGame(true, newGuesses.length);
-          setTimeout(() => setShowStats(true), 600);
         }, 600);
       } else if (isLoss) {
         setTimeout(() => {
           setGameOver(true);
-          saveStats(false, newGuesses.length);
-          recordGame(false, newGuesses.length);
-          setTimeout(() => setShowStats(true), 600);
         }, 200);
       }
     }, WORD_LENGTH * 100 + 300);
   };
 
   const handleKeyPress = (key: string) => {
-    if (gameOver) return;
+    if (gameOver || completed || revealingRow >= 0) return;
     if (key === "ENTER") {
       handleSubmit();
     } else if (key === "⌫") {
@@ -260,6 +283,8 @@ export default function HexleGame({ answer, puzzleDate }: Props) {
     return (
       <GameIntro
         slug="hexle"
+        startLabel={completed ? "View results" : guesses.length ? "Resume" : "Play"}
+        beforePlay={guesses.length > 0 && <p className="mt-3 font-semibold">{guesses.length} of {MAX_GUESSES} guesses used</p>}
         instructions={<>
           <p>Crack the six-letter word in seven guesses.</p>
           <div className="mt-4 flex flex-wrap justify-center gap-x-3 gap-y-2 text-sm">
@@ -292,22 +317,22 @@ export default function HexleGame({ answer, puzzleDate }: Props) {
   return (
     <div
       ref={gameRef}
-      className="min-h-[calc(100vh-3.5rem)] flex flex-col items-center px-4 py-6 transition-opacity duration-400"
+      className="flex flex-col items-center px-2 py-3 transition-opacity duration-400"
       style={{ opacity: fadeIn ? 1 : 0 }}
     >
       {/* Toast */}
       {toast && (
-        <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-text-primary text-white px-5 py-2.5 rounded-lg text-sm font-semibold shadow-lg animate-[fade-up_0.3s_ease_forwards]">
+        <div role="status" className="fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-text-primary text-white px-5 py-2.5 rounded-lg text-sm font-semibold shadow-lg animate-[fade-up_0.3s_ease_forwards]">
           {toast}
         </div>
       )}
 
       {/* Header */}
-      <div className="text-center mb-4 w-full max-w-[400px] relative">
+      <div className="text-center mb-2 w-full max-w-[400px] relative">
         <div className="absolute right-0 top-0">
           <StatsButton onClick={() => setShowStats(true)} />
         </div>
-        <h1 className="font-display text-4xl text-text-primary tracking-tight">
+        <h1 className="font-body font-bold text-3xl text-text-primary tracking-tight">
           Hexle
         </h1>
         <p className="text-text-dim text-[13px] mt-1">
@@ -323,7 +348,7 @@ export default function HexleGame({ answer, puzzleDate }: Props) {
       )}
 
       {/* Grid */}
-      <div className="grid gap-1.5 mb-5 w-full max-w-[360px]">
+      <div className="grid gap-1 mb-3 w-full max-w-[clamp(198px,calc(85svh_-_262px),350px)]">
         {Array.from({ length: MAX_GUESSES }).map((_, rowIdx) => {
           const guess = guesses[rowIdx];
           const isCurrentRow = rowIdx === guesses.length && !gameOver;
@@ -334,7 +359,7 @@ export default function HexleGame({ answer, puzzleDate }: Props) {
           return (
             <div
               key={rowIdx}
-              className="grid grid-cols-6 gap-1.5"
+              className="grid grid-cols-6 gap-1"
               style={{ animation: isShaking ? "shake 0.4s ease" : "none" }}
             >
               {Array.from({ length: WORD_LENGTH }).map((_, colIdx) => {
@@ -356,7 +381,7 @@ export default function HexleGame({ answer, puzzleDate }: Props) {
                   <div
                     key={colIdx}
                     className={`w-full aspect-square flex items-center justify-center
-                               text-2xl font-bold rounded-lg border-2 select-none
+                               text-[clamp(1rem,3svh,1.5rem)] font-bold rounded-lg border-2 select-none
                                transition-all duration-150
                                ${guess ? statusClass : hasLetter ? "bg-surface border-text-dim text-text-primary" : STATUS_COLORS.empty}
                                ${hasLetter && !guess ? "scale-105" : ""}`}
@@ -431,10 +456,10 @@ export default function HexleGame({ answer, puzzleDate }: Props) {
                     className={`${colorClass} border-none rounded-lg font-semibold cursor-pointer
                                select-none transition-all duration-100
                                active:scale-95 hover:opacity-80
-                               ${isWide ? "px-3 sm:px-4 text-xs sm:text-sm" : "text-sm sm:text-base"}
-                               h-12 sm:h-14`}
+                               ${isWide ? "px-0 text-[10px] sm:text-sm" : "text-sm sm:text-base"}
+                               h-[clamp(40px,6.4svh,54px)]`}
                     style={{
-                      minWidth: isWide ? "65px" : "32px",
+                      minWidth: 0,
                       flex: isWide ? "1.5" : "1",
                     }}
                   >
@@ -448,7 +473,7 @@ export default function HexleGame({ answer, puzzleDate }: Props) {
       )}
 
       {/* Footer */}
-      <div className="mt-auto pt-6 text-text-dim/30 text-[11px] tracking-wider">
+      <div className="mt-auto pt-2 text-text-dim text-[11px] tracking-wider">
         {puzzleDate}
       </div>
 

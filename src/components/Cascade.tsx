@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { useInterruption } from "./ArcadePause";
 import { useState, useEffect, useCallback, useRef } from "react";
 import {
   COLS,
@@ -309,6 +310,8 @@ export default function Cascade() {
 
   const togglePause = useCallback(() => {
     if (stateRef.current === "playing") {
+      keysRef.current = { left: false, right: false };
+      softRef.current = false;
       stateRef.current = "paused";
       setDisplayState("paused");
     } else if (stateRef.current === "paused") {
@@ -316,6 +319,11 @@ export default function Cascade() {
       setDisplayState("playing");
     }
   }, []);
+
+  const suspend = useCallback(() => {
+    if (stateRef.current === "playing") togglePause();
+  }, [togglePause]);
+  useInterruption(displayState === "playing", suspend);
 
   const startOrResume = useCallback(() => {
     const s = stateRef.current;
@@ -329,6 +337,9 @@ export default function Cascade() {
   // ── Keyboard input ───────────────────────────────────────────────────────
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
+      if (e.defaultPrevented || e.metaKey || e.altKey || e.ctrlKey ||
+          (e.target instanceof HTMLElement && e.target.closest("nav, dialog, input, textarea"))) return;
+      if (e.repeat && ["Escape", "KeyP", "Space"].includes(e.code)) return;
       const playing = stateRef.current === "playing";
       switch (e.code) {
         case "ArrowLeft":
@@ -700,6 +711,8 @@ export default function Cascade() {
           }}
         />
 
+        {displayState === "playing" && <button aria-label="Pause game" onClick={suspend}
+          className="absolute right-2 bottom-2 rounded-full px-3 py-2 text-sm font-bold border border-white/30 bg-black/80 text-white cursor-pointer">Ⅱ Pause</button>}
         {/* Idle overlay */}
         {displayState === "idle" && (
           <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/55 backdrop-blur-[2px] rounded-xl">

@@ -1,7 +1,7 @@
 "use client";
 
 import GameIntro from "@/components/catalog/GameIntro";
-import { useState, useCallback, useMemo, useEffect, useRef } from "react";
+import { useState, useCallback, useMemo, useEffect } from "react";
 import type { TimelinePuzzle, TimelineEvent } from "@/types/timeline";
 import { useReorder } from "@/lib/use-reorder";
 import { shareOrCopy } from "@/lib/share";
@@ -74,8 +74,9 @@ export default function TimelineGame({ puzzle }: { puzzle: TimelinePuzzle }) {
   );
 
   const [order, setOrder] = useState<TimelineEvent[]>(initialOrder);
-  const [kbFocusIdx, setKbFocusIdx] = useState(0);
-  const listRef = useRef<HTMLDivElement>(null);
+  const [previousOrders, setPreviousOrders] = useState<string[]>([]);
+  const signature = JSON.stringify(order.map(event => event.description));
+  const repeated = previousOrders.includes(signature);
 
   useEffect(() => {
     const s = loadStreak();
@@ -83,53 +84,13 @@ export default function TimelineGame({ puzzle }: { puzzle: TimelinePuzzle }) {
   }, []);
 
   const {
-    containerRef,
-    activeIndex,
-    overIndex,
-    selectedIndex,
-    handlePointerDown,
-    handlePointerMove,
-    handlePointerUp,
-    handleTap,
-  } = useReorder(order, setOrder, { lockedIndices: lockedPositions });
-
-  // Keyboard reordering: Arrow keys navigate, Shift+Arrow to move items (skips locked)
-  const handleListKeyDown = useCallback(
-    (e: React.KeyboardEvent) => {
-      if (e.key === "ArrowDown" && !e.shiftKey) {
-        e.preventDefault();
-        setKbFocusIdx((prev) => Math.min(prev + 1, order.length - 1));
-      } else if (e.key === "ArrowUp" && !e.shiftKey) {
-        e.preventDefault();
-        setKbFocusIdx((prev) => Math.max(prev - 1, 0));
-      } else if (e.key === "ArrowDown" && e.shiftKey) {
-        e.preventDefault();
-        setKbFocusIdx((prev) => {
-          if (prev >= order.length - 1 || lockedPositions.has(prev) || lockedPositions.has(prev + 1)) return prev;
-          setOrder((o) => {
-            const next = [...o];
-            [next[prev], next[prev + 1]] = [next[prev + 1], next[prev]];
-            return next;
-          });
-          return prev + 1;
-        });
-      } else if (e.key === "ArrowUp" && e.shiftKey) {
-        e.preventDefault();
-        setKbFocusIdx((prev) => {
-          if (prev <= 0 || lockedPositions.has(prev) || lockedPositions.has(prev - 1)) return prev;
-          setOrder((o) => {
-            const next = [...o];
-            [next[prev], next[prev - 1]] = [next[prev - 1], next[prev]];
-            return next;
-          });
-          return prev - 1;
-        });
-      }
-    },
-    [order.length, lockedPositions]
-  );
+    listProps, rowProps, activeIndex, overIndex, selectedIndex, kbFocusIdx, announcement, clearSelection,
+  } = useReorder(order, setOrder, { lockedIndices: lockedPositions, disabled: !!flashResults });
 
   const handleCheck = useCallback(() => {
+    if (flashResults || repeated || activeIndex !== null) return;
+    setPreviousOrders(prev => [...prev, signature]);
+    clearSelection();
     // Check each position
     const results = order.map(
       (event, i) => event.description === correctOrder[i].description
@@ -157,8 +118,8 @@ export default function TimelineGame({ puzzle }: { puzzle: TimelinePuzzle }) {
         setWon(true);
         setScreen("results");
         recordGame(true, attemptsUsed + 1);
-        setTimeout(() => setShowStats(true), 800);
         const streakData = loadStreak();
+        if (streakData.lastDate >= puzzle.puzzle_date) return;
         const newStreak = isConsecutiveDay(
           streakData.lastDate,
           puzzle.puzzle_date
@@ -171,13 +132,13 @@ export default function TimelineGame({ puzzle }: { puzzle: TimelinePuzzle }) {
         setWon(false);
         setScreen("results");
         recordGame(false, MAX_ATTEMPTS);
-        setTimeout(() => setShowStats(true), 800);
+        if (loadStreak().lastDate >= puzzle.puzzle_date) return;
         saveStreak({ current: 0, lastDate: puzzle.puzzle_date });
         setStreak(0);
       }
     }, 800);
   }, [
-    order,
+    order, flashResults, activeIndex, clearSelection, repeated, signature,
     correctOrder,
     attemptResults,
     lockedPositions,
@@ -224,7 +185,7 @@ export default function TimelineGame({ puzzle }: { puzzle: TimelinePuzzle }) {
   // ── Results ───────────────────────────────────────────────
   if (screen === "results") {
     return (
-      <div className="min-h-[calc(100vh-3.5rem)] flex flex-col items-center justify-center px-4 py-8 animate-[fade-up_0.5s_ease_forwards]">
+      <div className="min-h-[calc(100svh-3.6rem)] flex flex-col items-center justify-center px-4 py-5 animate-[fade-up_0.5s_ease_forwards]">
         <h2 className="font-body text-4xl font-extrabold text-text-primary mb-2">
           {won ? "Timeline complete!" : "Better luck next time!"}
         </h2>
@@ -303,29 +264,29 @@ export default function TimelineGame({ puzzle }: { puzzle: TimelinePuzzle }) {
 
   // ── Playing ───────────────────────────────────────────────
   return (
-    <div className="min-h-[calc(100vh-3.5rem)] flex flex-col items-center justify-center px-4 py-8">
-      <div className="flex items-center gap-4 mb-6">
+    <div className="min-h-[calc(100svh-3.6rem)] flex flex-col items-center justify-center px-4 py-5">
+      <div className="flex items-center gap-4 mb-2">
         <h2 className="font-body text-xl font-bold text-text-primary">
           Order these events
         </h2>
         <span className="text-text-dim text-sm">
-          Attempt {attemptsUsed + 1}/{MAX_ATTEMPTS}
+          Attempt {Math.min(MAX_ATTEMPTS, attemptsUsed + (flashResults ? 0 : 1))}/{MAX_ATTEMPTS}
         </span>
       </div>
 
-      <p className="text-text-dim text-xs mb-4">
+      <p className="text-text-dim text-sm mb-1">
         Earliest at top, most recent at bottom
       </p>
 
+      <p className="min-h-6 mb-3 text-center text-sm font-semibold text-[#52418e]" role="status">
+        {selectedIndex !== null ? `Tap another row to swap with #${selectedIndex + 1}` : "Drag to move or tap two rows to swap"}
+        <span className="sr-only">{announcement}</span>
+      </p>
       <div
-        ref={containerRef as React.RefObject<HTMLDivElement>}
+        {...listProps}
         role="listbox"
         aria-label="Event list — use Arrow keys to navigate, Shift+Arrow to reorder"
-        tabIndex={0}
-        onKeyDown={handleListKeyDown}
-        className="w-full max-w-md space-y-2 mb-8 outline-none"
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerUp}
+        className="w-full max-w-md space-y-2 mb-5 outline-none"
       >
         {order.map((event, i) => {
           const isLocked = lockedPositions.has(i);
@@ -339,7 +300,7 @@ export default function TimelineGame({ puzzle }: { puzzle: TimelinePuzzle }) {
           const flashWrong = flashResults?.[i] === false;
 
           let borderClass = "border-border-light";
-          let bgClass = "bg-surface/80";
+          let bgClass = "bg-white shadow-sm";
 
           if (isLocked) {
             borderClass = "border-teal/40";
@@ -361,11 +322,9 @@ export default function TimelineGame({ puzzle }: { puzzle: TimelinePuzzle }) {
             <div
               key={event.description}
               role="option"
-              aria-selected={isSelected || isKbFocused}
+              {...rowProps(i)}
               aria-label={`Position ${i + 1}: ${event.description}${isLocked ? " (locked)" : ""}`}
-              onPointerDown={(e) => handlePointerDown(i, e)}
-              onClick={() => handleTap(i)}
-              className={`flex items-center gap-3 rounded-xl border px-4 py-4 select-none
+              className={`flex items-center gap-3 rounded-xl border px-4 py-3.5 select-none
                          transition-all duration-150
                          ${isDragging ? "opacity-50 scale-95" : ""}
                          ${borderClass} ${bgClass}
@@ -374,7 +333,7 @@ export default function TimelineGame({ puzzle }: { puzzle: TimelinePuzzle }) {
               style={{ touchAction: isLocked ? "auto" : "none" }}
             >
               {isLocked ? (
-                <div className="w-7 h-7 rounded-full bg-teal/20 text-teal flex items-center justify-center shrink-0">
+                <div className="w-7 h-7 rounded-full bg-teal/20 text-[#006c65] flex items-center justify-center shrink-0">
                   <svg
                     width="14"
                     height="14"
@@ -397,7 +356,7 @@ export default function TimelineGame({ puzzle }: { puzzle: TimelinePuzzle }) {
                 {event.description}
               </span>
               {!isLocked && (
-                <div className="text-text-dim/40 shrink-0">
+                <div className="text-text-dim shrink-0">
                   <svg
                     width="16"
                     height="16"
@@ -420,15 +379,10 @@ export default function TimelineGame({ puzzle }: { puzzle: TimelinePuzzle }) {
 
       <button
         onClick={handleCheck}
-        disabled={flashResults !== null}
-        className="bg-gradient-to-br from-teal to-sky text-white border-none
-                   px-10 py-4 rounded-full text-lg font-bold cursor-pointer
-                   shadow-[0_4px_24px_rgba(78,205,196,0.3)]
-                   hover:scale-105 hover:shadow-[0_6px_32px_rgba(78,205,196,0.5)]
-                   transition-all duration-200
-                   disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
+        disabled={flashResults !== null || repeated || activeIndex !== null}
+        className="w-full max-w-md rounded-full bg-[#27243e] hover:bg-[#403866] py-3.5 text-base font-bold text-white cursor-pointer disabled:bg-surface disabled:text-text-muted disabled:cursor-default transition-colors"
       >
-        Check Order
+        {flashResults ? `${lockedPositions.size} of ${order.length} in place` : repeated ? "Try a different order" : "Check Order"}
       </button>
     </div>
   );

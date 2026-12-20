@@ -1,42 +1,27 @@
 "use client";
 
 import GameIntro from "@/components/catalog/GameIntro";
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import { shareOrCopy } from "@/lib/share";
 import XShareButton from "@/components/XShareButton";
 
-// ── Types ─────────────────────────────────────────────────────────────────────
+import { addRandomTile, canMove, hasWon, initBoard, isPosition, move, type Direction, type Position } from "@/lib/merge-grid";
+import styles from "./merge.module.css";
 
-type Board = number[][];
-type Direction = "up" | "down" | "left" | "right";
-
-interface GameState {
-  board: Board;
-  score: number;
-  bestScore: number;
-  gameOver: boolean;
-  won: boolean;
-  keepPlaying: boolean;
-}
-
-// ── Constants ─────────────────────────────────────────────────────────────────
-
-const SIZE = 4;
 const SAVE_KEY = "game-2048-save";
-
 const TILE_COLORS: Record<number, { bg: string; text: string }> = {
-  0: { bg: "bg-stone-200/60", text: "" },
-  2: { bg: "bg-stone-100", text: "text-stone-700" },
-  4: { bg: "bg-stone-200", text: "text-stone-700" },
-  8: { bg: "bg-orange-300", text: "text-white" },
-  16: { bg: "bg-orange-400", text: "text-white" },
-  32: { bg: "bg-orange-500", text: "text-white" },
-  64: { bg: "bg-red-400", text: "text-white" },
-  128: { bg: "bg-amber-300", text: "text-white" },
-  256: { bg: "bg-amber-400", text: "text-white" },
-  512: { bg: "bg-amber-500", text: "text-white" },
-  1024: { bg: "bg-amber-500", text: "text-white" },
-  2048: { bg: "bg-yellow-400", text: "text-white" },
+  0: { bg: "bg-[#35294319]", text: "" },
+  2: { bg: "bg-[#fffdf7]", text: "text-stone-700" },
+  4: { bg: "bg-[#ffe5b6]", text: "text-stone-700" },
+  8: { bg: "bg-[#ffbb74]", text: "text-[#542912]" },
+  16: { bg: "bg-[#eb702e]", text: "text-[#34150b]" },
+  32: { bg: "bg-[#d44d20]", text: "text-white" },
+  64: { bg: "bg-[#c93752]", text: "text-white" },
+  128: { bg: "bg-[#9651c6]", text: "text-white" },
+  256: { bg: "bg-[#7242be]", text: "text-white" },
+  512: { bg: "bg-[#503a96]", text: "text-white" },
+  1024: { bg: "bg-[#252044]", text: "text-white" },
+  2048: { bg: "bg-[#ffda59]", text: "text-[#502d18]" },
 };
 
 function getTileStyle(value: number) {
@@ -52,419 +37,156 @@ function getTileFontSize(value: number) {
   return "text-lg sm:text-xl";
 }
 
-// ── Board helpers ─────────────────────────────────────────────────────────────
 
-function createEmptyBoard(): Board {
-  return Array.from({ length: SIZE }, () => Array(SIZE).fill(0));
-}
-
-function cloneBoard(board: Board): Board {
-  return board.map((row) => [...row]);
-}
-
-function getEmptyCells(board: Board): [number, number][] {
-  const cells: [number, number][] = [];
-  for (let r = 0; r < SIZE; r++) {
-    for (let c = 0; c < SIZE; c++) {
-      if (board[r][c] === 0) cells.push([r, c]);
-    }
-  }
-  return cells;
-}
-
-function addRandomTile(board: Board): Board {
-  const empty = getEmptyCells(board);
-  if (empty.length === 0) return board;
-  const [r, c] = empty[Math.floor(Math.random() * empty.length)];
-  const next = cloneBoard(board);
-  next[r][c] = Math.random() < 0.9 ? 2 : 4;
-  return next;
-}
-
-function initBoard(): Board {
-  let board = createEmptyBoard();
-  board = addRandomTile(board);
-  board = addRandomTile(board);
-  return board;
-}
-
-/** Slide a single row to the left, merging tiles. Returns [newRow, scoreGained]. */
-function slideRow(row: number[]): [number[], number] {
-  // Remove zeros
-  const filtered = row.filter((v) => v !== 0);
-  const result: number[] = [];
-  let score = 0;
-  let i = 0;
-  while (i < filtered.length) {
-    if (i + 1 < filtered.length && filtered[i] === filtered[i + 1]) {
-      const merged = filtered[i] * 2;
-      result.push(merged);
-      score += merged;
-      i += 2;
-    } else {
-      result.push(filtered[i]);
-      i++;
-    }
-  }
-  while (result.length < SIZE) result.push(0);
-  return [result, score];
-}
-
-function rotateBoard(board: Board): Board {
-  // Rotate 90° clockwise
-  const n = createEmptyBoard();
-  for (let r = 0; r < SIZE; r++)
-    for (let c = 0; c < SIZE; c++) n[c][SIZE - 1 - r] = board[r][c];
-  return n;
-}
-
-function move(board: Board, direction: Direction): { board: Board; score: number; moved: boolean } {
-  let b = cloneBoard(board);
-  let rotations = 0;
-  switch (direction) {
-    case "left":
-      rotations = 0;
-      break;
-    case "down":
-      rotations = 1;
-      break;
-    case "right":
-      rotations = 2;
-      break;
-    case "up":
-      rotations = 3;
-      break;
-  }
-
-  // Rotate so we always slide left
-  for (let i = 0; i < rotations; i++) b = rotateBoard(b);
-
-  let totalScore = 0;
-  const newBoard = createEmptyBoard();
-  for (let r = 0; r < SIZE; r++) {
-    const [newRow, rowScore] = slideRow(b[r]);
-    newBoard[r] = newRow;
-    totalScore += rowScore;
-  }
-
-  // Rotate back
-  let result = newBoard;
-  for (let i = 0; i < (4 - rotations) % 4; i++) result = rotateBoard(result);
-
-  const moved = JSON.stringify(result) !== JSON.stringify(board);
-  return { board: result, score: totalScore, moved };
-}
-
-function canMove(board: Board): boolean {
-  // Check for empty cells
-  if (getEmptyCells(board).length > 0) return true;
-  // Check for adjacent equal cells
-  for (let r = 0; r < SIZE; r++) {
-    for (let c = 0; c < SIZE; c++) {
-      const v = board[r][c];
-      if (c + 1 < SIZE && board[r][c + 1] === v) return true;
-      if (r + 1 < SIZE && board[r + 1][c] === v) return true;
-    }
-  }
-  return false;
-}
-
-function hasWon(board: Board): boolean {
-  for (let r = 0; r < SIZE; r++)
-    for (let c = 0; c < SIZE; c++) if (board[r][c] >= 2048) return true;
-  return false;
-}
-
-// ── Component ─────────────────────────────────────────────────────────────────
+type Save = { current: Position; previous?: Position; bestScore: number };
+const directions: Record<string, Direction> = {
+  ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down",
+  a: "left", d: "right", w: "up", s: "down",
+};
 
 export default function Game2048() {
-  const [board, setBoard] = useState<Board>(createEmptyBoard);
-  const [score, setScore] = useState(0);
-  const [bestScore, setBestScore] = useState(0);
-  const [gameOver, setGameOver] = useState(false);
-  const [won, setWon] = useState(false);
-  const [keepPlaying, setKeepPlaying] = useState(false);
+  const [save, setSave] = useState<Save>();
   const [started, setStarted] = useState(false);
-
+  const [best, setBest] = useState(0);
+  const [restart, setRestart] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [slide, setSlide] = useState<ReturnType<typeof move>>();
+  const pointer = useRef<{ id: number; x: number; y: number } | null>(null);
+  const current = save?.current;
+  const won = !!current && !current.keepPlaying && hasWon(current.board);
+  const over = !!current && !won && !canMove(current.board);
+  const stopped = won || over || restart;
 
-  // Touch handling
-  const touchStart = useRef<{ x: number; y: number } | null>(null);
-  const boardRef = useRef<HTMLDivElement>(null);
-
-  // Load saved state
   useEffect(() => {
     try {
-      const saved = localStorage.getItem(SAVE_KEY);
-      if (saved) {
-        const data = JSON.parse(saved) as Partial<GameState>;
-        if (data.bestScore) setBestScore(data.bestScore);
+      const stored = JSON.parse(localStorage.getItem(SAVE_KEY) || "{}");
+      const high = Number.isSafeInteger(stored?.bestScore) ? Math.max(0, stored.bestScore) : 0;
+      setBest(high);
+      if (isPosition(stored?.current)) {
+        setSave({ current: stored.current, previous: isPosition(stored.previous) ? stored.previous : undefined, bestScore: Math.max(high, stored.current.score) });
       }
-    } catch {
-      // ignore
-    }
+    } catch { /* No saved run. */ }
   }, []);
 
-  // Save best score
   useEffect(() => {
+    if (!save || !started) return;
     try {
-      localStorage.setItem(SAVE_KEY, JSON.stringify({ bestScore }));
-    } catch {
-      // ignore
-    }
-  }, [bestScore]);
+      let older;
+      try { older = JSON.parse(localStorage.getItem(SAVE_KEY) || "{}"); } catch { /* Repair malformed data on the next move. */ }
+      const bestScore = Number.isSafeInteger(older?.bestScore) ? Math.max(older.bestScore, save.bestScore) : save.bestScore;
+      localStorage.setItem(SAVE_KEY, JSON.stringify({ ...save, bestScore }));
+    } catch { /* The game also works without persistence. */ }
+  }, [save, started]);
 
-  const startGame = useCallback(() => {
-    const b = initBoard();
-    setBoard(b);
-    setScore(0);
-    setGameOver(false);
-    setWon(false);
-    setKeepPlaying(false);
+  function fresh() {
+    setSlide(undefined);
+    setSave({ current: { board: initBoard(), moves: 0, score: 0, keepPlaying: false }, bestScore: save?.bestScore ?? best });
+    setRestart(false);
+    setCopied(false);
     setStarted(true);
-  }, []);
-
-  const getShareText = useCallback(() => {
-    const maxTile = Math.max(...board.flat());
-    return `🎮 2048 — Score: ${score.toLocaleString()} | Best tile: ${maxTile}\nPlay at gamesite.app/arcade/2048`;
-  }, [board, score]);
-
-  const handleShare = useCallback(async () => {
-    const ok = await shareOrCopy(getShareText());
-    if (ok) {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    }
-  }, [getShareText]);
-
-  const handleMove = useCallback(
-    (direction: Direction) => {
-      if (gameOver) return;
-      if (won && !keepPlaying) return;
-
-      const result = move(board, direction);
-      if (!result.moved) return;
-
-      const newBoard = addRandomTile(result.board);
-      const newScore = score + result.score;
-      setBoard(newBoard);
-      setScore(newScore);
-      if (newScore > bestScore) setBestScore(newScore);
-
-      if (!keepPlaying && hasWon(newBoard)) {
-        setWon(true);
-      } else if (!canMove(newBoard)) {
-        setGameOver(true);
-      }
-    },
-    [board, score, bestScore, gameOver, won, keepPlaying],
-  );
-
-  // Keyboard input
-  useEffect(() => {
-    if (!started) return;
-    const handler = (e: KeyboardEvent) => {
-      const map: Record<string, Direction> = {
-        ArrowUp: "up",
-        ArrowDown: "down",
-        ArrowLeft: "left",
-        ArrowRight: "right",
-        w: "up",
-        s: "down",
-        a: "left",
-        d: "right",
-      };
-      const dir = map[e.key];
-      if (dir) {
-        e.preventDefault();
-        handleMove(dir);
-      }
-    };
-    window.addEventListener("keydown", handler);
-    return () => window.removeEventListener("keydown", handler);
-  }, [started, handleMove]);
-
-  // Touch input — use native listeners so we can preventDefault to block page scroll
-  useEffect(() => {
-    const board = boardRef.current;
-    if (!board) return;
-
-    const onTouchStart = (e: TouchEvent) => {
-      if (gameOver) return;
-      e.preventDefault();
-      const touch = e.touches[0];
-      touchStart.current = { x: touch.clientX, y: touch.clientY };
-    };
-
-    const onTouchEnd = (e: TouchEvent) => {
-      if (gameOver) return;
-      e.preventDefault();
-      if (!touchStart.current) return;
-      const touch = e.changedTouches[0];
-      const dx = touch.clientX - touchStart.current.x;
-      const dy = touch.clientY - touchStart.current.y;
-      const absDx = Math.abs(dx);
-      const absDy = Math.abs(dy);
-      const minSwipe = 30;
-
-      if (Math.max(absDx, absDy) < minSwipe) return;
-
-      if (absDx > absDy) {
-        handleMove(dx > 0 ? "right" : "left");
-      } else {
-        handleMove(dy > 0 ? "down" : "up");
-      }
-      touchStart.current = null;
-    };
-
-    board.addEventListener("touchstart", onTouchStart, { passive: false });
-    board.addEventListener("touchend", onTouchEnd, { passive: false });
-    return () => {
-      board.removeEventListener("touchstart", onTouchStart);
-      board.removeEventListener("touchend", onTouchEnd);
-    };
-  }, [handleMove, gameOver]);
-
-  // ── Menu screen ─────────────────────────────────────────────────────────────
-
-  if (!started) {
-    return (
-      <GameIntro
-        slug="2048"
-        instructions="Merge equal tiles until you reach 2048. Swipe on a phone or slide tiles with the arrow keys or WASD."
-        beforePlay={bestScore > 0 && <p className="mt-3 font-semibold">Best score · {bestScore.toLocaleString()}</p>}
-        onStart={startGame}
-      />
-    );
+  }
+  function undo() {
+    if (!save?.previous || restart) return;
+    setSlide(undefined);
+    setCopied(false);
+    setSave({ current: save.previous, bestScore: save.bestScore });
+  }
+  function play(direction: Direction) {
+    if (!save || !current || stopped) return;
+    const result = move(current.board, direction);
+    if (!result.moved) return;
+    const score = current.score + result.score;
+    setSlide(result);
+    setSave({
+      previous: current,
+      current: { ...current, board: addRandomTile(result.board), moves: current.moves + 1, score },
+      bestScore: Math.max(save.bestScore, score),
+    });
   }
 
-  // ── Game screen ─────────────────────────────────────────────────────────────
+  useEffect(() => {
+    if (!started) return;
+    function handle(e: KeyboardEvent) {
+      if (e.defaultPrevented || e.ctrlKey || e.altKey || e.metaKey || (e.target instanceof HTMLElement && e.target.closest("input, textarea, dialog, [contenteditable]"))) return;
+      if (e.key === "Escape") { setRestart(false); return; }
+      if (e.key.toLowerCase() === "u" && !e.repeat) { undo(); return; }
+      const dir = directions[e.key.length === 1 ? e.key.toLowerCase() : e.key];
+      if (dir && !stopped) { e.preventDefault(); play(dir); }
+    }
+    window.addEventListener("keydown", handle);
+    return () => window.removeEventListener("keydown", handle);
+  });
 
+  if (!started || !current || !save) return <GameIntro slug="2048"
+    instructions="Merge equal tiles to reach 2048. Swipe, drag or use the arrow keys. Undo takes back the last move."
+    startLabel={current ? over ? "View last board" : "Resume" : "Play"}
+    beforePlay={current ? <p className="mt-3 font-semibold">Score {current.score.toLocaleString()} · Best tile {Math.max(...current.board.flat())}</p> :
+      best > 0 && <p className="mt-3 font-semibold">Best score · {best.toLocaleString()}</p>}
+    onStart={() => current ? setStarted(true) : fresh()} />;
+
+  const highest = Math.max(...current.board.flat());
+  const share = () => `2048 · ${current.score.toLocaleString()} points\nBest tile ${highest} · ${current.moves} moves\nhttps://gamesite.app/arcade/2048`;
   return (
-    <div className="min-h-[80vh] flex flex-col items-center justify-center gap-4 px-4 py-6 select-none">
-      {/* Header */}
-      <div className="w-full max-w-[420px] flex items-center justify-between">
-        <h1 className="text-3xl font-black text-text-primary">2048</h1>
-        <div className="flex gap-3">
-          <div className="bg-stone-200 rounded-lg px-4 py-2 text-center min-w-[80px]">
-            <p className="text-[10px] uppercase tracking-wider text-stone-500 font-bold">
-              Score
-            </p>
-            <p className="text-lg font-bold text-stone-700">
-              {score.toLocaleString()}
-            </p>
-          </div>
-          <div className="bg-stone-200 rounded-lg px-4 py-2 text-center min-w-[80px]">
-            <p className="text-[10px] uppercase tracking-wider text-stone-500 font-bold">
-              Best
-            </p>
-            <p className="text-lg font-bold text-stone-700">
-              {bestScore.toLocaleString()}
-            </p>
-          </div>
+    <div className={styles.game}>
+      <div className={styles.header}>
+        <h1>2048</h1>
+        <div aria-live="polite"><span>Score</span>{current.score.toLocaleString()}
+          {!!slide?.score && <b key={current.moves}>+{slide.score}</b>}
         </div>
+        <div><span>Best</span>{save.bestScore.toLocaleString()}</div>
       </div>
-
-      {/* New Game button */}
-      <div className="w-full max-w-[420px] flex justify-end">
-        <button
-          onClick={startGame}
-          className="bg-stone-700 text-white px-4 py-1.5 rounded-lg text-sm font-semibold
-                     hover:bg-stone-800 transition-colors duration-150"
-        >
-          New Game
-        </button>
+      <div className={styles.controls}>
+        <span>{current.moves} {current.moves === 1 ? "move" : "moves"}</span>
+        <button disabled={!save.previous || restart} onClick={undo}>↶ Undo</button>
+        <button disabled={stopped} onClick={() => current.moves ? setRestart(true) : fresh()}>New game</button>
       </div>
-
-      {/* Board */}
-      <div
-        ref={boardRef}
-        className="relative bg-stone-300 rounded-xl p-2 sm:p-3 touch-none"
-      >
-        <div className="grid grid-cols-4 gap-2 sm:gap-3">
-          {board.flatMap((row, r) =>
-            row.map((value, c) => {
-              const style = getTileStyle(value);
-              const fontSize = getTileFontSize(value);
-              return (
-                <div
-                  key={`${r}-${c}`}
-                  className={`${style.bg} ${style.text} ${fontSize}
-                    w-[72px] h-[72px] sm:w-[96px] sm:h-[96px]
-                    flex items-center justify-center rounded-lg font-bold
-                    transition-all duration-100`}
-                >
-                  {value > 0 ? value : ""}
-                </div>
-              );
-            }),
-          )}
+      <div className={styles.board} role="group" aria-label="Tile board"
+        onPointerDown={e => {
+          if (stopped || !e.isPrimary || e.button !== 0) return;
+          pointer.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
+          e.currentTarget.setPointerCapture(e.pointerId);
+        }}
+        onPointerCancel={() => { pointer.current = null; }}
+        onPointerUp={e => {
+          const start = pointer.current;
+          if (!start || start.id !== e.pointerId) return;
+          pointer.current = null;
+          const dx = e.clientX - start.x, dy = e.clientY - start.y;
+          if (Math.max(Math.abs(dx), Math.abs(dy)) < 18) return;
+          play(Math.abs(dx) > Math.abs(dy) ? dx > 0 ? "right" : "left" : dy > 0 ? "down" : "up");
+        }}>
+        <div key={current.moves} className={styles.layer}>
+          {current.board.flat().map((value, i) => {
+            const tile = getTileStyle(value);
+            const effect = !slide || !value ? "" : slide.merged.includes(i) ? styles.merge :
+              !slide.board.flat()[i] ? styles.spawn : styles.settle;
+            return <div key={i} style={{ gridColumn: i % 4 + 1, gridRow: Math.floor(i / 4) + 1 }} className={`${styles.tile} ${tile.bg} ${tile.text} ${getTileFontSize(value)} ${effect}`}>{value || ""}</div>;
+          })}
+          {slide?.paths.map(({ from, to, value }) => {
+            const tile = getTileStyle(value);
+            const dx = from % 4 - to % 4;
+            const dy = Math.floor(from / 4) - Math.floor(to / 4);
+            return <div aria-hidden="true" key={"from" + from}
+              className={`${styles.tile} ${styles.travel} ${tile.bg} ${tile.text} ${getTileFontSize(value)}`}
+              style={{ gridColumn: to % 4 + 1, gridRow: Math.floor(to / 4) + 1,
+                transform: `translate(calc(${dx} * (100% + var(--gap))),calc(${dy} * (100% + var(--gap))))` }}>{value}</div>;
+          })}
         </div>
-
-        {/* Win overlay */}
-        {won && !keepPlaying && (
-          <div className="absolute inset-0 bg-amber-400/80 rounded-xl flex flex-col items-center justify-center gap-4">
-            <p className="text-4xl font-black text-white">You Win!</p>
-            <div className="flex gap-3">
-              <button
-                onClick={handleShare}
-                className="bg-white text-stone-700 px-5 py-2 rounded-lg font-bold
-                           hover:bg-stone-100 transition-colors"
-              >
-                {copied ? "Copied!" : "Share Score"}
-              </button>
-              <XShareButton getText={getShareText} />
-              <button
-                onClick={() => setKeepPlaying(true)}
-                className="bg-white text-stone-700 px-5 py-2 rounded-lg font-bold
-                           hover:bg-stone-100 transition-colors"
-              >
-                Keep Going
-              </button>
-              <button
-                onClick={startGame}
-                className="bg-stone-700 text-white px-5 py-2 rounded-lg font-bold
-                           hover:bg-stone-800 transition-colors"
-              >
-                New Game
-              </button>
-            </div>
+        {stopped && <section className={styles.overlay}>
+          <h2>{restart ? "Start over?" : won ? "You made 2048!" : "No moves left"}</h2>
+          <p>{restart ? "This replaces your saved board." : `Top tile ${highest} · ${current.score.toLocaleString()} points`}</p>
+          <div>
+            {restart ? <button onClick={() => setRestart(false)}>Keep playing</button> : <>
+              {won ? <button onClick={() => setSave({ ...save, current: { ...current, keepPlaying: true } })}>Keep going</button> :
+                save.previous && <button onClick={undo}>Undo last move</button>}
+              <button onClick={async () => setCopied(await shareOrCopy(share()))}>{copied ? "Copied!" : "Copy score"}</button>
+              <XShareButton getText={share} />
+            </>}
+            <button onClick={fresh}>{restart ? "Start over" : "New game"}</button>
           </div>
-        )}
-
-        {/* Game Over overlay */}
-        {gameOver && (
-          <div className="absolute inset-0 bg-stone-100/80 rounded-xl flex flex-col items-center justify-center gap-4">
-            <p className="text-4xl font-black text-stone-700">Game Over</p>
-            <p className="text-lg text-stone-500">
-              Score: {score.toLocaleString()}
-            </p>
-            <div className="flex gap-3">
-              <button
-                onClick={handleShare}
-                className="bg-stone-600 text-white px-5 py-2.5 rounded-lg font-bold
-                           hover:bg-stone-700 transition-colors"
-              >
-                {copied ? "Copied!" : "Share Score"}
-              </button>
-              <XShareButton getText={getShareText} />
-              <button
-                onClick={startGame}
-                className="bg-gradient-to-br from-amber-400 to-amber-600 text-white
-                           px-5 py-2.5 rounded-lg font-bold
-                           hover:scale-105 transition-transform"
-              >
-                Try Again
-              </button>
-            </div>
-          </div>
-        )}
+        </section>}
       </div>
-
-      {/* Instructions */}
-      <p className="text-text-dim text-sm mt-2">
-        Arrow keys / WASD to move &bull; Swipe on mobile
-      </p>
+      <p>Swipe, drag or use arrow keys · U to undo</p>
     </div>
   );
 }

@@ -33,7 +33,11 @@ export default function GameIntro({
           <div className={styles.rules}>{instructions}</div>
           {beforePlay}
           <div className={styles.actions}>
-            <button type="button" onClick={onStart} className={styles.start}>
+            <button type="button" onClick={() => {
+              onStart();
+              // A launch button may be below the fold on shorter displays.
+              window.scrollTo({ top: 0, behavior: "instant" });
+            }} className={styles.start}>
               <Icon name="play" size={17} /> {startLabel}
             </button>
             <FavoriteButton slug={slug} name={game.name} featured />

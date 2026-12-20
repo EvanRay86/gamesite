@@ -201,6 +201,10 @@ export default function MathlerGame({ puzzle, date }: Props) {
     }
 
     const guessStr = currentGuess.join("");
+    if (guesses.some(entry => entry.guess === guessStr)) {
+      setError("Already tried. Change the equation.");
+      return;
+    }
     const result = evaluateEquation(guessStr);
 
     if (result === null) {
@@ -232,7 +236,6 @@ export default function MathlerGame({ puzzle, date }: Props) {
     if (isWin) {
       setGameState("won");
       recordGame(true, newGuesses.length);
-      setTimeout(() => setShowStats(true), 800);
       // Update streak
       const streak = loadStreak();
       const yesterday = new Date(date + "T00:00:00Z");
@@ -247,7 +250,6 @@ export default function MathlerGame({ puzzle, date }: Props) {
     } else if (newGuesses.length >= MAX_GUESSES) {
       setGameState("lost");
       recordGame(false, MAX_GUESSES);
-      setTimeout(() => setShowStats(true), 800);
       // Break streak
       const streak = loadStreak();
       saveStreak({ ...streak, current: 0, lastDate: date });

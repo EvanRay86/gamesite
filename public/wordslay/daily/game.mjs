@@ -1243,7 +1243,8 @@ function howTo() {
   show(
     "How to play",
     "<p><b>Clear ten rooms.</b> Beat five monsters and the boss. The other rooms offer a relic, a risky choice, a shop and a camp.</p>" +
-      "<p><b>Cast a word.</b> Tap letters in any order or type 3–12 letters. Tap a selected tile to remove it. Press Cast or Enter. Surviving enemies hit back.</p>" +
+      "<p><b>Cast a word.</b> Tap letters, drag across tiles or type 3–12 letters. Trace back to undo. Tap a wild tile to pick its letter. Press Cast or Enter. Surviving enemies hit back.</p>" +
+      "<p><b>Plan a turn.</b> Striped sections of the health bars show the expected change. Tap the word to clear your selection.</p>" +
       "<p><b>Keep your last letter.</b> Start a different word with it for a link. Three links in a row fire a burst and block the counterattack.</p>" +
       "<p>Unused tiles stay. Symbols give special powers. The small number is damage. Open your pack for tile effects. Shuffle freely or redraw once per fight. Rescue replaces an unplayable rack.</p>" +
       "<p>Enchant letters after victories. Secret words and spell schools trigger automatically. Switch schools on consecutive casts for +2, +4, then +6 damage.</p>" +
@@ -1908,7 +1909,7 @@ function render() {
     else get("trait").textContent = "30 seconds from your first tile.";
   }
   get("controls").innerHTML =
-    '<div class="spell" aria-live="polite"><span id="typed"></span><span id="info"></span><button class="back" id="back" aria-label="Delete last letter">' +
+    '<div class="spell" aria-live="polite"><button type="button" id="typed" title="Clear word" hidden></button><span id="info"></span><button class="back" id="back" aria-label="Delete last letter">' +
     icon("back") +
     '</button></div><div id="detail"></div><div id="rack"></div><div class="actions"><button id="shuffle">' +
     icon("shuffle") +
@@ -1920,9 +1921,16 @@ function render() {
     (1 - s.spent) +
     "</button></div>";
   get("cast").onclick = cast;
+  get("typed").onclick = () => {
+    if (busy || !pick.length) return;
+    pick = [];
+    wild = {};
+    scoreFX.run("undo");
+    update();
+  };
   get("back").onclick = () => {
     if (!busy) {
-      pick.pop();
+      delete wild[pick.pop()];
       scoreFX.run("undo");
       update();
     }
@@ -2082,9 +2090,41 @@ function tiles() {
       );
     })
     .join("");
-  document
-    .querySelectorAll(".tile")
-    .forEach((b, k) => (b.onclick = () => select(order[k])));
+  const row = get("rack");
+  const buttons = Array.from(row.querySelectorAll(".tile"));
+  let drag = null, traced = false;
+  buttons.forEach((button, k) => {
+    const index = order[k];
+    button.onclick = (event) => {
+      if (!traced || event.detail === 0) select(index);
+      traced = false;
+    };
+    button.onpointerdown = (e) => {
+      if (busy || !e.isPrimary || e.button !== 0) return;
+      traced = false;
+      if (button.disabled || kind(s, index) === "Wild" || pick.includes(index)) return;
+      drag = { id: e.pointerId, index, start: pick.length, last: index };
+      button.setPointerCapture(e.pointerId);
+    };
+  });
+  row.onpointermove = (e) => {
+    if (!drag || e.pointerId !== drag.id || busy || modal.open) return;
+    const target = document.elementFromPoint(e.clientX, e.clientY)?.closest(".tile");
+    const k = buttons.indexOf(target);
+    if (k < 0 || target.disabled) return;
+    const index = order[k];
+    if (index === drag.last || kind(s, index) === "Wild") return;
+    if (!traced) {
+      traced = true;
+      select(drag.index);
+    }
+    drag.last = index;
+    if (pick.length > drag.start + 1 && pick.at(-2) === index) select(pick.at(-1));
+    else if (!pick.includes(index)) select(index);
+  };
+  row.onlostpointercapture = row.onpointercancel = row.onpointerup = (e) => {
+    if (drag?.id === e.pointerId) drag = null;
+  };
   update();
   deal();
 }
@@ -2223,18 +2263,37 @@ function select(i, l) {
 function word() {
   return pick.map((i) => wild[i] || s.hand[i].l).join("");
 }
+function forecast(id, current, max, next) {
+  const bar = get(id).querySelector(".bar");
+  if (!bar) return;
+  const delta = next - current;
+  if (!delta) {
+    bar.querySelector(".forecast")?.remove();
+    bar.removeAttribute("title");
+    return;
+  }
+  const part = bar.querySelector(".forecast") || document.createElement("i");
+  part.className = "forecast" + (delta > 0 ? " recovery" : "");
+  part.style.left = (100 * Math.min(current, next)) / max + "%";
+  part.style.width = (100 * Math.abs(delta)) / max + "%";
+  bar.title = current + " → " + next + " HP";
+  if (!part.parentNode) bar.append(part);
+}
+
 function update() {
   let w = word(),
-    valid = lexicon.has(w),
+    valid = w.length >= 3 && lexicon.has(w),
     a = preview(s, w, pick),
     { id, d, hit, heal, cost, letters, chain } = a;
   get("link").classList.toggle("linked", !!a.link);
   get("typed").textContent = w;
+  get("typed").hidden = !w;
+  get("typed").setAttribute("aria-label", w + " · Clear word");
   get("back").hidden = !w;
   let error = w.length >= 3 && (!valid || s.hp <= cost);
   get("info").className = error ? "error" : "";
   get("info").innerHTML = !w
-    ? '<span class="empty">Tap letters or type a word</span>'
+    ? '<span class="empty">Tap, drag or type a word</span>'
     : w.length < 3
       ? letters + " pts · 3+ letters"
       : !valid
@@ -2312,6 +2371,24 @@ function update() {
     get("detail").textContent = tip(last);
   else if (!w && s.carry)
     get("detail").textContent = "Overkill · +" + s.carry + " damage";
+  const gamble = w === "GAMBLE" && !s.found.includes(w);
+  const project = valid && !error && !gamble;
+  const hpAfter = Math.max(0, Math.min(s.max, s.hp + heal - hit - cost - a.hazard));
+  const enemyAfter = Math.max(0, s.enemy - d + a.drain);
+  forecast("enemy", s.enemy, monster(s)[2], project ? enemyAfter : s.enemy);
+  forecast("player", s.hp, s.max, project ? hpAfter : s.hp);
+  if (project && !hpAfter) {
+    get("detail").textContent = s.lives || w === "REVIVE"
+      ? "This cast uses an extra life"
+      : "Fatal hit · This cast ends your run";
+    get("detail").classList.add("warning");
+  } else {
+    get("detail").classList.remove("warning");
+  }
+  if (gamble && intent) {
+    intent.innerHTML = icon("fight") + "Unknown";
+    get("detail").textContent = "Risky cast · random multiplier";
+  }
   get("cast").disabled = !valid || s.hp <= cost;
   document.querySelectorAll(".tile").forEach((b, k) => {
     let i = order[k],
@@ -2349,6 +2426,8 @@ async function cast() {
     hero = get("hero"),
     mob = get("mob");
   controls.inert = true;
+  document.querySelectorAll(".forecast").forEach(el => el.remove());
+  get("detail").classList.remove("warning");
   get("cast").disabled = true;
   try {
     get("info").textContent = t.id ? titleCase(t.id) : "Casting";
@@ -2533,11 +2612,12 @@ document.addEventListener("keydown", (e) => {
     if (!e.repeat) cast();
   } else if (e.key === "Backspace") {
     e.preventDefault();
-    pick.pop();
+    delete wild[pick.pop()];
     scoreFX.run("undo");
     update();
   } else if (e.key === "Escape") {
     pick = [];
+    wild = {};
     update();
   } else if (/^[a-z]$/i.test(e.key)) {
     let letters = rack(s),
