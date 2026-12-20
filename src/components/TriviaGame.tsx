@@ -1,5 +1,6 @@
 "use client";
 
+import GameIntro from "@/components/catalog/GameIntro";
 import { useState, useCallback, useEffect, useRef } from "react";
 import type { TriviaPuzzle } from "@/types/trivia";
 import { shareOrCopy } from "@/lib/share";
@@ -151,28 +152,13 @@ export default function TriviaGame({ puzzle }: { puzzle: TriviaPuzzle }) {
   // ── Splash ──────────────────────────────────────────────
   if (screen === "splash") {
     return (
-      <div className="min-h-[70vh] flex flex-col items-center justify-center px-4 py-8 animate-[fade-up_0.5s_ease_forwards]">
-        <h1 className="font-body text-5xl font-extrabold text-text-primary tracking-tight mb-3">
-          <span className="bg-gradient-to-r from-sky to-teal bg-clip-text text-transparent">
-            Daily Trivia
-          </span>
-        </h1>
-        <p className="text-text-muted text-base mb-2">{puzzle.puzzle_date}</p>
-        <p className="text-text-dim text-sm mb-8 max-w-xs text-center">
-          {totalQ} questions. {TIME_LIMIT} seconds each. Tap your answer — no
-          take-backs.
-        </p>
-        <button
-          onClick={() => setScreen("playing")}
-          className="bg-gradient-to-br from-sky to-teal text-white border-none
-                     px-10 py-4 rounded-full text-lg font-bold cursor-pointer
-                     shadow-[0_4px_24px_rgba(69,183,209,0.3)]
-                     hover:scale-105 hover:shadow-[0_6px_32px_rgba(69,183,209,0.5)]
-                     transition-all duration-200"
-        >
-          Start
-        </button>
-      </div>
+      <GameIntro
+        slug="daily-trivia"
+        date={puzzle.puzzle_date}
+        instructions={<>Answer {totalQ} questions with <strong>{TIME_LIMIT} seconds</strong> on the clock for each one. Your first answer is final.</>}
+        startLabel="Start"
+        onStart={() => setScreen("playing")}
+      />
     );
   }
 

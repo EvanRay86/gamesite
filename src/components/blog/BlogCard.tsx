@@ -13,24 +13,23 @@ export default function BlogCard({ post }: { post: BlogPost }) {
   return (
     <Link
       href={`/blog/${post.slug}`}
-      className="group flex flex-col bg-white rounded-2xl border border-border-light
-                 shadow-sm hover:shadow-md transition-all duration-200 no-underline"
+      className="group flex flex-col bg-white rounded-[1.125rem] border border-border
+                 shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200 no-underline"
     >
-      <div className="h-1 rounded-t-xl bg-teal" />
-      <div className="p-5">
-        <span className="inline-block text-[11px] font-semibold text-teal bg-teal/10 rounded-full px-2.5 py-0.5 mb-3">
+      <div className="flex flex-1 flex-col items-start p-6">
+        <span className="inline-block text-xs font-semibold text-[#633ab9] bg-[#f1ebff] rounded-full px-3 py-1 mb-4">
           {post.category}
         </span>
-        <h2 className="text-base font-bold text-text-primary group-hover:text-teal transition-colors line-clamp-2">
+        <h2 className="text-xl leading-tight tracking-tight font-bold text-text-primary group-hover:text-[#bc334c] transition-colors">
           {post.title}
         </h2>
-        <p className="text-text-dim text-sm mt-1.5 leading-relaxed line-clamp-3">
+        <p className="text-text-dim mt-2 leading-normal line-clamp-3">
           {post.excerpt}
         </p>
         {post.published_at && (
-          <p className="text-text-dim text-xs mt-3">
+          <time dateTime={post.published_at} className="text-text-muted text-sm pt-5 mt-auto">
             {formatDate(post.published_at)}
-          </p>
+          </time>
         )}
       </div>
     </Link>

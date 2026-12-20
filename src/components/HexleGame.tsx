@@ -1,5 +1,6 @@
 "use client";
 
+import GameIntro from "@/components/catalog/GameIntro";
 import { useState, useCallback, useEffect, useRef } from "react";
 import type { LetterStatus, HexleGuess } from "@/types/hexle";
 import { isValidGuess } from "@/lib/hexle-words";
@@ -257,50 +258,30 @@ export default function HexleGame({ answer, puzzleDate }: Props) {
   // --- Splash Screen ---
   if (showSplash) {
     return (
-      <div className="min-h-[70vh] flex flex-col items-center justify-center px-6 text-center">
-        <div className="animate-[float_3s_ease-in-out_infinite]">
-          <div className="flex gap-1.5 mb-8">
-            {["H", "E", "X", "L", "E", "!"].map((letter, i) => (
-              <div
-                key={i}
-                className={`w-12 h-12 rounded-xl flex items-center justify-center text-xl font-bold text-white
-                  ${i < 3 ? "bg-amber" : i < 5 ? "bg-teal" : "bg-[#3a3a4a]"}`}
-              >
-                {letter}
-              </div>
+      <GameIntro
+        slug="hexle"
+        instructions={<>
+          <p>Crack the six-letter word in seven guesses.</p>
+          <div className="mt-4 flex flex-wrap justify-center gap-x-3 gap-y-2 text-sm">
+            {[
+              ["bg-amber", "Correct spot"],
+              ["bg-teal", "Wrong spot"],
+              ["bg-[#3a3a4a]", "Not in word"],
+            ].map(([color, label]) => (
+              <span className="inline-flex items-center gap-1.5" key={label}>
+                <span className={`size-4 rounded ${color}`} /> {label}
+              </span>
             ))}
           </div>
-        </div>
-        <h1 className="font-display text-5xl text-text-primary tracking-tight animate-[fade-up_0.6s_ease_forwards]">
-          Hexle
-        </h1>
-        <p className="text-text-muted text-base max-w-[340px] leading-relaxed mt-4 mb-10 animate-[fade-up_0.6s_ease_0.2s_forwards] opacity-0">
-          Crack the six-letter word in seven guesses.
-          <br />
-          <span className="inline-block mt-2 text-sm">
-            <span className="inline-block w-4 h-4 rounded bg-amber align-middle mr-1" /> Correct spot{" "}
-            <span className="inline-block w-4 h-4 rounded bg-teal align-middle mr-1 ml-2" /> Wrong spot{" "}
-            <span className="inline-block w-4 h-4 rounded bg-[#3a3a4a] align-middle mr-1 ml-2" /> Not in word
-          </span>
-        </p>
-        <button
-          onClick={() => {
-            setShowSplash(false);
-            setTimeout(() => {
-              setFadeIn(true);
-              gameRef.current?.focus();
-            }, 100);
-          }}
-          className="bg-gradient-to-br from-amber to-[#e5a020] text-white border-none
-                     px-12 py-4 rounded-full text-lg font-bold cursor-pointer
-                     animate-[fade-up_0.6s_ease_0.4s_forwards] opacity-0
-                     shadow-[0_4px_24px_rgba(247,183,49,0.3)]
-                     hover:scale-105 hover:shadow-[0_6px_32px_rgba(247,183,49,0.5)]
-                     transition-all duration-200"
-        >
-          Play
-        </button>
-      </div>
+        </>}
+        onStart={() => {
+          setShowSplash(false);
+          setTimeout(() => {
+            setFadeIn(true);
+            gameRef.current?.focus();
+          }, 100);
+        }}
+      />
     );
   }
 

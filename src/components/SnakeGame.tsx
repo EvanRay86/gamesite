@@ -1,5 +1,6 @@
 "use client";
 
+import GameIntro from "@/components/catalog/GameIntro";
 import { useState, useEffect, useRef, useCallback } from "react";
 import {
   createSnakeGame,
@@ -443,70 +444,37 @@ export default function SnakeGame() {
 
   // ── Render ─────────────────────────────────────────────
   return (
-    <div className="min-h-[calc(100vh-3.5rem)] flex flex-col items-center justify-center px-4 py-6">
+    <div className={screen === "menu" ? "pb-6" : "min-h-[calc(100vh-3.5rem)] flex flex-col items-center justify-center px-4 py-6"}>
       {/* Menu */}
       {screen === "menu" && (
-        <div className="text-center animate-[fade-up_0.4s_ease_forwards]">
-          <h1 className="font-display text-5xl text-text-primary tracking-tight mb-2">
-            Snake Arena
-          </h1>
-          <p className="text-text-muted text-base mb-6">
-            Eat, grow, and devour other players. Most points in 3 minutes wins.
-          </p>
-
-          {/* Name input */}
-          <div className="mb-8">
-            <label className="text-text-dim text-xs block mb-1">Your name</label>
-            <input
-              type="text"
-              maxLength={12}
-              value={playerName}
-              onChange={(e) => handleNameChange(e.target.value)}
-              className="bg-surface text-text-primary text-center text-lg font-semibold
-                         border-2 border-border-light rounded-xl px-4 py-2 w-48
-                         outline-none focus:border-green transition-colors"
-            />
-          </div>
-
-          <div className="flex flex-col gap-3 items-center mb-8">
-            <button
-              onClick={handleQuickPlay}
-              className="bg-gradient-to-br from-green to-emerald-600 text-white border-none
-                         px-10 py-4 rounded-full text-lg font-bold cursor-pointer w-64
-                         shadow-[0_4px_24px_rgba(34,197,94,0.3)]
-                         hover:scale-105 hover:shadow-[0_6px_32px_rgba(34,197,94,0.5)]
-                         transition-all duration-200"
-            >
-              Quick Play
+        <GameIntro
+          slug="snake-arena"
+          instructions="Eat food and other snakes. The highest score after three minutes wins. Steer with arrow keys, WASD, or swipes."
+          startLabel="Quick play"
+          onStart={handleQuickPlay}
+          beforePlay={
+            <label className="mt-4 block text-sm font-semibold">
+              Your name
+              <input
+                type="text"
+                maxLength={12}
+                value={playerName}
+                onChange={(e) => handleNameChange(e.target.value)}
+                className="mt-1 w-full rounded-xl border border-border-light bg-surface px-4 py-2 text-center text-base"
+              />
+            </label>
+          }
+        >
+          <div className="mt-4 flex flex-wrap justify-center gap-2 text-sm font-semibold">
+            <button onClick={handleCreateRoom} className="rounded-full border border-border-light px-3 py-2.5 hover:bg-surface">
+              Create private room
             </button>
-
-            <div className="flex gap-2 mt-4">
-              <button
-                onClick={handleCreateRoom}
-                className="bg-surface text-text-muted border-[1.5px] border-border-light
-                           rounded-full px-6 py-3 text-sm font-semibold cursor-pointer
-                           transition-all hover:bg-surface-hover hover:text-text-secondary"
-              >
-                Create Private Room
-              </button>
-              <button
-                onClick={() => setScreen("joining")}
-                className="bg-surface text-text-muted border-[1.5px] border-border-light
-                           rounded-full px-6 py-3 text-sm font-semibold cursor-pointer
-                           transition-all hover:bg-surface-hover hover:text-text-secondary"
-              >
-                Join Room
-              </button>
-            </div>
+            <button onClick={() => setScreen("joining")} className="rounded-full border border-border-light px-3 py-2.5 hover:bg-surface">
+              Join room
+            </button>
           </div>
-
-          <div className="text-text-dim text-xs space-y-1">
-            <p>Arrow keys or WASD to steer. Swipe on mobile.</p>
-            <p>Eat food to grow. Crash into other snakes to eat them!</p>
-          </div>
-
-          {error && <p className="text-error text-sm mt-4">{error}</p>}
-        </div>
+          {error && <p className="mt-3 text-sm text-error">{error}</p>}
+        </GameIntro>
       )}
 
       {/* Join Room Input */}

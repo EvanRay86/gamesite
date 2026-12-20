@@ -3,7 +3,7 @@
 
 @theme {
   --font-display: "DM Serif Display", serif;
-  --font-body: "Outfit", sans-serif;
+  --font-body: "Outfit", "Avenir Next", system-ui, sans-serif;
   --font-grotesk: "Space Grotesk", sans-serif;
   --font-syne: "Syne", sans-serif;
 
@@ -19,7 +19,7 @@
   --color-text-primary: #1a1a2e;
   --color-text-secondary: #2d2d44;
   --color-text-muted: #6a6a7a;
-  --color-text-dim: #8a8a9a;
+  --color-text-dim: #66667a;
   --color-purple: #A855F7;
   --color-green: #22C55E;
   --color-dark: #1a1a2e;
@@ -317,44 +317,29 @@ input:focus-visible,
   }
 }
 
+:root {
+  --portal-width: min(1176px, 91%);
+  --portal-accent: #f54b63;
+  --portal-muted: #626278;
+}
+@media (max-width: 650px) {
+  :root { --portal-width: calc(100% - 2rem); }
+}
 body {
-  background: linear-gradient(135deg, #faf5ff 0%, #f0f9ff 25%, #fefce8 50%, #f0fdf4 75%, #fff1f2 100%);
-  background-attachment: fixed;
+  background: #f8f8fc;
+  color: var(--color-text-primary);
   min-height: 100vh;
 }
-
-/* Card grid layout — balanced columns */
-.masonry-cards {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.75rem;
+html:has(dialog:modal) { overflow-y: hidden; }
+.overflow-wrapper {
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
 }
-@media (min-width: 640px) {
-  .masonry-cards {
-    gap: 1.25rem;
-  }
-}
-@media (min-width: 1024px) {
-  .masonry-cards {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-/* More games grid - starts at 2 cols, goes to 4 */
-.masonry-cards-more {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.75rem;
-}
-@media (min-width: 640px) {
-  .masonry-cards-more {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-@media (min-width: 1024px) {
-  .masonry-cards-more {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
+#main-content {
+  flex: 1;
+  min-width: 0;
+  scroll-margin-top: 4.8rem;
 }
 
 /* Claymorphism card style */
@@ -378,12 +363,6 @@ body {
     -3px -3px 12px rgba(255, 255, 255, 0.9),
     inset 0 1px 0 rgba(255, 255, 255, 0.9);
   transform: translateY(-3px);
-}
-
-/* Frosted glass nav */
-.glass-nav {
-  background: rgb(255, 255, 255);
-  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
 }
 
 /* Gradient text utility */
@@ -448,34 +427,6 @@ body {
   opacity: 0.3;
   animation: blob-drift 12s ease-in-out infinite;
   pointer-events: none;
-}
-
-/* Section divider gradient */
-.section-divider {
-  height: 2px;
-  background: linear-gradient(90deg, transparent, #FF6B6B, #A855F7, #4ECDC4, #F7B731, transparent);
-  border: none;
-  opacity: 0.3;
-}
-
-/* Emoji ticker marquee */
-@keyframes ticker-scroll {
-  0% { transform: translateX(0); }
-  100% { transform: translateX(-50%); }
-}
-.emoji-ticker {
-  overflow: hidden;
-  mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent);
-  -webkit-mask-image: linear-gradient(to right, transparent, black 10%, black 90%, transparent);
-}
-.emoji-ticker-inner {
-  display: flex;
-  gap: 2rem;
-  width: max-content;
-  animation: ticker-scroll 30s linear infinite;
-}
-.emoji-ticker:hover .emoji-ticker-inner {
-  animation-play-state: paused;
 }
 
 /* Chain link preview animation */

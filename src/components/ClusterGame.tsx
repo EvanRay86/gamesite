@@ -1,5 +1,6 @@
 "use client";
 
+import GameIntro from "@/components/catalog/GameIntro";
 import { useState, useCallback, useEffect, useRef } from "react";
 import type { Group, Puzzle, GuessEntry } from "@/types/puzzle";
 import { shareOrCopy } from "@/lib/share";
@@ -219,36 +220,11 @@ export default function ClusterGame({ puzzle, puzzleNumber }: Props) {
   // --- Splash Screen ---
   if (showSplash) {
     return (
-      <div className="min-h-[70vh] flex flex-col items-center justify-center px-6 text-center">
-        <div className="animate-[float_3s_ease-in-out_infinite]">
-          <div className="flex gap-1.5 mb-8">
-            {["bg-coral", "bg-teal", "bg-sky", "bg-amber", "bg-purple"].map((c, i) => (
-              <div
-                key={i}
-                className={`w-10 h-10 rounded-[10px] ${c} opacity-90`}
-              />
-            ))}
-          </div>
-        </div>
-        <h1 className="font-display text-5xl text-text-primary tracking-tight animate-[fade-up_0.6s_ease_forwards]">
-          Cluster
-        </h1>
-        <p className="text-text-muted text-base max-w-[340px] leading-relaxed mt-4 mb-10 animate-[fade-up_0.6s_ease_0.2s_forwards] opacity-0">
-          Find five groups of three words that share a hidden connection.
-          You get four mistakes before it&apos;s over.
-        </p>
-        <button
-          onClick={() => setShowSplash(false)}
-          className="bg-gradient-to-br from-coral to-coral-dark text-white border-none
-                     px-12 py-4 rounded-full text-lg font-bold cursor-pointer
-                     animate-[fade-up_0.6s_ease_0.4s_forwards] opacity-0
-                     shadow-[0_4px_24px_rgba(255,107,107,0.3)]
-                     hover:scale-105 hover:shadow-[0_6px_32px_rgba(255,107,107,0.5)]
-                     transition-all duration-200"
-        >
-          Play
-        </button>
-      </div>
+      <GameIntro
+        slug="cluster"
+        instructions="Sort 15 words into five groups of three. Each group has a hidden connection. You can make four mistakes."
+        onStart={() => setShowSplash(false)}
+      />
     );
   }
 

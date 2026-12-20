@@ -1,5 +1,6 @@
 "use client";
 
+import GameIntro from "@/components/catalog/GameIntro";
 import { useState, useCallback, useEffect, useRef } from "react";
 import Link from "next/link";
 import { shareOrCopy } from "@/lib/share";
@@ -344,51 +345,14 @@ export default function ChainReactionGame({ puzzle, date }: Props) {
   // ── Splash Screen ──────────────────────────────────────────────────────
   if (showSplash) {
     return (
-      <div className="flex min-h-[80vh] items-center justify-center px-4">
-        <div className="w-full max-w-md animate-fade-in rounded-2xl bg-white p-8 shadow-lg dark:bg-zinc-900">
-          <h1 className="mb-2 text-center text-3xl font-bold tracking-tight">
-            Chain Reaction
-          </h1>
-          <p className="mb-6 text-center text-zinc-500 dark:text-zinc-400">
-            Complete the word chain!
-          </p>
-
-          <div className="mb-6 space-y-3 text-sm text-zinc-600 dark:text-zinc-300">
-            <p>
-              You'll see the <strong>first</strong> and <strong>last</strong>{" "}
-              word of a chain. Fill in the missing middle words so that each
-              pair of neighbors forms a <strong>compound word</strong> or common
-              phrase.
-            </p>
-            <div className="rounded-lg bg-zinc-100 p-3 font-mono text-center text-base dark:bg-zinc-800">
-              <span className="font-bold text-emerald-600">SUN</span>
-              {" \u2192 "}
-              <span className="text-zinc-400">???</span>
-              {" \u2192 "}
-              <span className="text-zinc-400">???</span>
-              {" \u2192 "}
-              <span className="text-zinc-400">???</span>
-              {" \u2192 "}
-              <span className="font-bold text-emerald-600">CHARM</span>
-            </div>
-            <p className="text-xs text-zinc-400">
-              Answer: sun<strong>flower</strong> {"\u2192"} flower<strong>pot</strong> {"\u2192"} pot<strong>luck</strong> {"\u2192"} luck charm
-            </p>
-            <ul className="list-disc pl-5 space-y-1">
-              <li>Press <strong>Enter</strong> to check a word.</li>
-              <li>You have <strong>5 chances</strong> — each wrong guess costs one.</li>
-              <li>A hint letter is revealed after each wrong guess.</li>
-            </ul>
-          </div>
-
-          <button
-            onClick={dismissSplash}
-            className="w-full rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 py-3 text-lg font-semibold text-white shadow-lg shadow-emerald-500/25 transition-all hover:scale-[1.02] hover:shadow-xl hover:shadow-emerald-500/30 active:scale-95"
-          >
-            Play
-          </button>
-        </div>
-      </div>
+      <GameIntro
+        slug="chain-reaction"
+        instructions={<>
+          <p>Fill the gaps so neighboring words form a phrase or compound word, like <strong>sun</strong>flower, <strong>flower</strong>pot, pot<strong>luck</strong>, and luck <strong>charm</strong>.</p>
+          <p>Press Enter to check a word. Each wrong guess reveals a letter and costs one of your five chances.</p>
+        </>}
+        onStart={dismissSplash}
+      />
     );
   }
 

@@ -1,5 +1,6 @@
 "use client";
 
+import GameIntro from "@/components/catalog/GameIntro";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { shareOrCopy } from "@/lib/share";
 import XShareButton from "@/components/XShareButton";
@@ -328,43 +329,12 @@ export default function Game2048() {
 
   if (!started) {
     return (
-      <div className="min-h-[80vh] flex flex-col items-center justify-center gap-8 px-4">
-        <div className="text-center">
-          <h1 className="text-5xl sm:text-6xl font-black text-text-primary mb-3">
-            2048
-          </h1>
-          <p className="text-text-muted text-lg">
-            Slide tiles, combine numbers, reach 2048!
-          </p>
-        </div>
-
-        {bestScore > 0 && (
-          <div className="text-center">
-            <p className="text-text-dim text-sm uppercase tracking-wider">
-              Best Score
-            </p>
-            <p className="text-2xl font-bold text-amber-500">
-              {bestScore.toLocaleString()}
-            </p>
-          </div>
-        )}
-
-        <button
-          onClick={startGame}
-          className="bg-gradient-to-br from-amber-400 to-amber-600 text-white border-none
-                     px-10 py-4 rounded-full text-lg font-bold cursor-pointer w-64
-                     shadow-[0_4px_24px_rgba(245,158,11,0.3)]
-                     hover:scale-105 hover:shadow-[0_6px_32px_rgba(245,158,11,0.5)]
-                     transition-all duration-200"
-        >
-          Play
-        </button>
-
-        <div className="text-text-dim text-sm text-center max-w-xs">
-          <p>Use arrow keys or WASD to slide tiles.</p>
-          <p>Swipe on mobile.</p>
-        </div>
-      </div>
+      <GameIntro
+        slug="2048"
+        instructions="Merge equal tiles until you reach 2048. Swipe on a phone or slide tiles with the arrow keys or WASD."
+        beforePlay={bestScore > 0 && <p className="mt-3 font-semibold">Best score · {bestScore.toLocaleString()}</p>}
+        onStart={startGame}
+      />
     );
   }
 

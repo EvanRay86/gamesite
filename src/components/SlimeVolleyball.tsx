@@ -1,5 +1,6 @@
 "use client";
 
+import GameIntro from "@/components/catalog/GameIntro";
 import { useState, useEffect, useRef, useCallback } from "react";
 import {
   CANVAS_W,
@@ -358,62 +359,28 @@ export default function SlimeVolleyball() {
 
   // ── Render ────────────────────────────────────────────
   return (
-    <div className="min-h-[calc(100vh-3.5rem)] flex flex-col items-center justify-center px-4 py-6">
+    <div className={screen === "menu" ? "pb-6" : "min-h-[calc(100vh-3.5rem)] flex flex-col items-center justify-center px-4 py-6"}>
       {/* Menu */}
       {screen === "menu" && (
-        <div className="text-center animate-[fade-up_0.4s_ease_forwards]">
-          <h1 className="font-display text-5xl text-text-primary tracking-tight mb-2">
-            Slime Volleyball
-          </h1>
-          <p className="text-text-muted text-base mb-10">
-            First to 7 wins. Arrow keys or WASD to move, Up/W/Space to jump.
-          </p>
-
-          <div className="flex flex-col gap-3 items-center mb-8">
-            <button
-              onClick={() => setScreen("campaign")}
-              className="bg-gradient-to-br from-coral to-coral-dark text-white border-none
-                         px-10 py-4 rounded-full text-lg font-bold cursor-pointer w-64
-                         shadow-[0_4px_24px_rgba(255,107,107,0.3)]
-                         hover:scale-105 hover:shadow-[0_6px_32px_rgba(255,107,107,0.5)]
-                         transition-all duration-200"
-            >
-              Single Player
+        <GameIntro
+          slug="slime-volleyball"
+          instructions="First to seven points wins. Use the arrow keys or WASD to move. Jump with Up, W, or Space."
+          startLabel="Single player"
+          onStart={() => setScreen("campaign")}
+        >
+          <button onClick={handleQuickPlay} className="mt-4 w-full rounded-full bg-surface px-4 py-3 font-semibold hover:bg-surface-hover">
+            Quick play
+          </button>
+          <div className="mt-4 flex flex-wrap justify-center gap-2 text-sm font-semibold">
+            <button onClick={handleCreateRoom} className="rounded-full border border-border-light px-3 py-2.5 hover:bg-surface">
+              Create private room
             </button>
-
-            <button
-              onClick={handleQuickPlay}
-              className="bg-surface text-text-muted border-[1.5px] border-border-light
-                         rounded-full px-10 py-4 text-lg font-semibold cursor-pointer w-64
-                         transition-all hover:bg-surface-hover hover:text-text-secondary"
-            >
-              Quick Play
+            <button onClick={() => setScreen("joining")} className="rounded-full border border-border-light px-3 py-2.5 hover:bg-surface">
+              Join room
             </button>
-
-            <div className="flex gap-2 mt-4">
-              <button
-                onClick={handleCreateRoom}
-                className="bg-surface text-text-muted border-[1.5px] border-border-light
-                           rounded-full px-6 py-3 text-sm font-semibold cursor-pointer
-                           transition-all hover:bg-surface-hover hover:text-text-secondary"
-              >
-                Create Private Room
-              </button>
-              <button
-                onClick={() => setScreen("joining")}
-                className="bg-surface text-text-muted border-[1.5px] border-border-light
-                           rounded-full px-6 py-3 text-sm font-semibold cursor-pointer
-                           transition-all hover:bg-surface-hover hover:text-text-secondary"
-              >
-                Join Room
-              </button>
-            </div>
           </div>
-
-          {error && (
-            <p className="text-error text-sm mt-2">{error}</p>
-          )}
-        </div>
+          {error && <p className="mt-3 text-sm text-error">{error}</p>}
+        </GameIntro>
       )}
 
       {/* Campaign Level Select */}

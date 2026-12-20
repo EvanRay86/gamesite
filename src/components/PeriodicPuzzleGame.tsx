@@ -1,5 +1,6 @@
 "use client";
 
+import GameIntro from "@/components/catalog/GameIntro";
 import { useState, useCallback, useEffect, useRef } from "react";
 import type { PeriodicPuzzle, Element } from "@/types/periodic-puzzle";
 import { ELEMENTS } from "@/lib/periodic-puzzle-data";
@@ -314,46 +315,17 @@ export default function PeriodicPuzzleGame({ puzzle }: Props) {
   // =========================================================================
   if (screen === "splash") {
     return (
-      <div className="flex flex-col items-center justify-center gap-6 py-12 px-4 text-center">
-        <div className="text-6xl">{"\u269B\uFE0F"}</div>
-        <h1 className="text-3xl font-bold text-green-600 dark:text-green-400">
-          Periodic Puzzle
-        </h1>
-        <p className="max-w-md text-zinc-600 dark:text-zinc-400 leading-relaxed">
-          Guess the mystery element in {MAX_GUESSES} tries! After each guess,
-          you&apos;ll see how your element compares to the answer across five
-          categories: atomic number, period, group, category, and state.
-        </p>
-        <div className="flex flex-col gap-2 text-sm text-zinc-500 dark:text-zinc-400">
-          <p>
-            <span className="inline-block w-6 h-6 rounded bg-green-500 text-white text-center leading-6 mr-2 text-xs font-bold">
-              {"\u2713"}
-            </span>
-            Green = correct
-          </p>
-          <p>
-            <span className="inline-block w-6 h-6 rounded bg-amber-500 text-white text-center leading-6 mr-2 text-xs font-bold">
-              {"\u2191"}
-            </span>
-            Amber with arrow = answer is higher/lower
-          </p>
-          <p>
-            <span className="inline-block w-6 h-6 rounded bg-red-500 text-white text-center leading-6 mr-2 text-xs font-bold">
-              {"\u2717"}
-            </span>
-            Red = wrong category/state
-          </p>
-        </div>
-        <button
-          onClick={() => {
-            setScreen("playing");
-            setTimeout(() => inputRef.current?.focus(), 100);
-          }}
-          className="mt-4 px-8 py-3 rounded-xl bg-green-600 hover:bg-green-700 text-white font-bold text-lg transition-colors shadow-lg"
-        >
-          Play
-        </button>
-      </div>
+      <GameIntro
+        slug="periodic-puzzle"
+        instructions={<>
+          <p>Find the mystery element in {MAX_GUESSES} tries. Compare its atomic number, period, group, category, and state with each guess.</p>
+          <p className="text-base">Green marks a match. Amber points higher or lower. Red means the category or state differs.</p>
+        </>}
+        onStart={() => {
+          setScreen("playing");
+          setTimeout(() => inputRef.current?.focus(), 100);
+        }}
+      />
     );
   }
 

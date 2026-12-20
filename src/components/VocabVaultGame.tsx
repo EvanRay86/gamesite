@@ -1,5 +1,6 @@
 "use client";
 
+import GameIntro from "@/components/catalog/GameIntro";
 import { useState, useEffect, useRef, useCallback } from "react";
 import type { VocabVaultPuzzle } from "@/types/vocab-vault";
 import { shareOrCopy } from "@/lib/share";
@@ -287,35 +288,23 @@ export default function VocabVaultGame({ puzzle }: Props) {
   // ========================================================================
   if (screen === "splash") {
     return (
-      <div className="min-h-[70vh] flex items-center justify-center px-4">
-        <div className="w-full max-w-[420px] text-center">
-          <div className="text-5xl mb-4">{"\u{1F9E0}"}</div>
-          <h1 className="font-display text-4xl text-text-primary mb-2">
-            Vocab Vault
-          </h1>
-          <p className="text-text-muted text-sm mb-2">
-            Guess the word from its definition and example sentence.
-          </p>
-          <p className="text-text-dim text-xs mb-8">
-            5 words &middot; 3 attempts each &middot; hints unlock as you go
-          </p>
-          <button
-            onClick={() => setScreen("playing")}
-            className="rounded-full bg-purple px-8 py-3 text-lg font-bold text-white shadow-md hover:shadow-lg hover:bg-purple/90 active:scale-95 transition-all"
-          >
-            Play
-          </button>
+      <GameIntro
+        slug="vocab-vault"
+        instructions={<>Guess {TOTAL_ROUNDS} words from definitions and examples. You get {MAX_ATTEMPTS} tries per word, with hints along the way.</>}
+        onStart={() => setScreen("playing")}
+      >
+        <div className="mt-3 flex justify-center">
           <StatsButton onClick={() => setShowStats(true)} />
-          <StatsModal
-            open={showStats}
-            onClose={() => setShowStats(false)}
-            stats={stats}
-            gameName="Vocab Vault"
-            color="purple"
-            maxGuesses={MAX_SCORE}
-          />
         </div>
-      </div>
+        <StatsModal
+          open={showStats}
+          onClose={() => setShowStats(false)}
+          stats={stats}
+          gameName="Vocab Vault"
+          color="purple"
+          maxGuesses={MAX_SCORE}
+        />
+      </GameIntro>
     );
   }
 

@@ -15,6 +15,14 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  async redirects() {
+    // Keep links from older Learn pages and sitemaps working.
+    return ["mathler", "quotable", "timeline"].map(slug => ({
+      source: `/learn/${slug}`,
+      destination: `/daily/${slug}`,
+      permanent: false,
+    }));
+  },
   async headers() {
     return [
       {

@@ -1,5 +1,6 @@
 "use client";
 
+import GameIntro from "@/components/catalog/GameIntro";
 import { useState, useCallback, useMemo, useEffect, useRef } from "react";
 import type { Top5Puzzle, Top5Item } from "@/types/top5";
 import { useReorder } from "@/lib/use-reorder";
@@ -184,28 +185,13 @@ export default function Top5Game({ puzzle }: { puzzle: Top5Puzzle }) {
   // ── Splash ────────────────────────────────────────────────
   if (screen === "splash") {
     return (
-      <div className="min-h-[70vh] flex flex-col items-center justify-center px-4 py-8 animate-[fade-up_0.5s_ease_forwards]">
-        <h1 className="font-body text-5xl font-extrabold text-text-primary tracking-tight mb-3">
-          <span className="bg-gradient-to-r from-amber to-coral bg-clip-text text-transparent">
-            Top 5
-          </span>
-        </h1>
-        <p className="text-text-muted text-base mb-2">{puzzle.puzzle_date}</p>
-        <p className="text-text-dim text-sm mb-8 max-w-xs text-center">
-          Rank five items in the correct order. Drag to reorder or tap two items
-          to swap, then submit.
-        </p>
-        <button
-          onClick={() => setScreen("playing")}
-          className="bg-gradient-to-br from-amber to-coral text-white border-none
-                     px-10 py-4 rounded-full text-lg font-bold cursor-pointer
-                     shadow-[0_4px_24px_rgba(247,183,49,0.3)]
-                     hover:scale-105 hover:shadow-[0_6px_32px_rgba(247,183,49,0.5)]
-                     transition-all duration-200"
-        >
-          Start
-        </button>
-      </div>
+      <GameIntro
+        slug="top-5"
+        date={puzzle.puzzle_date}
+        instructions={<>Rank five items in the right order. Drag to reorder or tap two items to swap them, then submit.</>}
+        startLabel="Start"
+        onStart={() => setScreen("playing")}
+      />
     );
   }
 

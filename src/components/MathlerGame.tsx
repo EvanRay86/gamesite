@@ -1,5 +1,6 @@
 "use client";
 
+import GameIntro from "@/components/catalog/GameIntro";
 import { useState, useCallback, useEffect, useRef } from "react";
 import { evaluateEquation, type MathlerPuzzle } from "@/lib/mathler-puzzles";
 import { shareOrCopy } from "@/lib/share";
@@ -300,43 +301,14 @@ export default function MathlerGame({ puzzle, date }: Props) {
   // Splash screen
   if (showSplash) {
     return (
-      <div
-        className={`flex min-h-[80vh] flex-col items-center justify-center px-4 transition-opacity duration-500 ${fadeIn ? "opacity-100" : "opacity-0"}`}
-      >
-        <div className="bg-white rounded-2xl shadow-lg border border-border-light p-8 max-w-md w-full text-center">
-          <div className="text-5xl mb-4">{"\uD83E\uDDEE"}</div>
-          <h1 className="text-2xl font-bold text-text-primary mb-1">Mathler</h1>
-          <span className="inline-block text-xs font-semibold text-purple bg-purple/10 rounded-full px-3 py-1 mb-3">
-            Daily Puzzle
-          </span>
-          <p className="text-text-muted text-sm mb-6">
-            Find the hidden equation that equals the target number. You get 6 guesses,
-            and each equation is exactly 6 characters long.
-          </p>
-
-          <div className="space-y-3 text-left text-sm text-text-secondary mb-6">
-            <div className="flex items-start gap-3">
-              <span className="font-bold text-purple">1.</span>
-              <span>Enter a valid math equation using digits and operators</span>
-            </div>
-            <div className="flex items-start gap-3">
-              <span className="font-bold text-purple">2.</span>
-              <span>Your equation must equal the target number</span>
-            </div>
-            <div className="flex items-start gap-3">
-              <span className="font-bold text-purple">3.</span>
-              <span>Green = right spot, Yellow = wrong spot, Gray = not in equation</span>
-            </div>
-          </div>
-
-          <button
-            onClick={() => setShowSplash(false)}
-            className="w-full bg-purple text-white font-bold rounded-full py-3 text-sm hover:opacity-90 transition-opacity"
-          >
-            Play
-          </button>
-        </div>
-      </div>
+      <GameIntro
+        slug="mathler"
+        instructions={<>
+          <p>You have six guesses to find a six-character equation that equals the target number.</p>
+          <p className="text-base">Green means the right spot. Yellow means the right character in the wrong spot. Gray means it’s absent.</p>
+        </>}
+        onStart={() => setShowSplash(false)}
+      />
     );
   }
 

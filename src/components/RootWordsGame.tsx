@@ -1,5 +1,6 @@
 "use client";
 
+import GameIntro from "@/components/catalog/GameIntro";
 import { useState, useEffect, useRef, useCallback } from "react";
 import type { RootWordsPuzzle } from "@/types/root-words";
 import { isValidEnglishWord } from "@/lib/dictionary";
@@ -204,21 +205,11 @@ export default function RootWordsGame({ puzzle }: { puzzle: RootWordsPuzzle }) {
   // ── Splash Screen ─────────────────────────────────────────
   if (screen === "splash") {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh] gap-6 px-4">
-        <h1 className="text-4xl font-bold text-gray-900 dark:text-white">
-          Root Words
-        </h1>
-        <p className="text-lg text-gray-600 dark:text-gray-300 text-center max-w-md">
-          Find as many English words as possible that contain the given
-          Latin/Greek root. You have 90 seconds!
-        </p>
-        <button
-          onClick={startGame}
-          className="bg-teal-600 hover:bg-teal-700 text-white font-semibold text-lg px-8 py-3 rounded-lg transition-colors"
-        >
-          Play
-        </button>
-      </div>
+      <GameIntro
+        slug="root-words"
+        instructions={<>You have <strong>{GAME_DURATION} seconds</strong> to find as many English words as you can that contain the given Latin or Greek root.</>}
+        onStart={startGame}
+      />
     );
   }
 

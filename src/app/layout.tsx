@@ -4,6 +4,7 @@ import Footer from "@/components/layout/Footer";
 import CookieBanner from "@/components/CookieBanner";
 import ConsentScripts from "@/components/ConsentScripts";
 import { AuthProvider } from "@/contexts/AuthContext";
+import { FavoritesProvider } from "@/components/catalog/Favorites";
 import "./globals.css";
 
 const siteUrl = "https://gamesite.app";
@@ -21,7 +22,7 @@ export const metadata: Metadata = {
     template: "%s | Gamesite",
   },
   description:
-    "Play 20+ free browser games daily — word puzzles, trivia, crosswords, geography, and arcade classics. No download, no account. New challenges every day.",
+    "Play free browser games — word puzzles, trivia, crosswords, geography, and arcade classics. No download, no account. New challenges every day.",
   metadataBase: new URL(siteUrl),
   openGraph: {
     type: "website",
@@ -30,7 +31,7 @@ export const metadata: Metadata = {
     siteName: "Gamesite",
     title: "Gamesite — Free Daily Puzzles, Crossword, Trivia & Word Games",
     description:
-      "Play 20+ free browser games daily — word puzzles, trivia, crosswords, geography, and arcade classics. No download, no account. New challenges every day.",
+      "Play free browser games — word puzzles, trivia, crosswords, geography, and arcade classics. No download, no account. New challenges every day.",
   },
   twitter: {
     card: "summary_large_image",
@@ -38,7 +39,7 @@ export const metadata: Metadata = {
     creator: "@GamesiteAppEvan",
     title: "Gamesite — Free Daily Puzzles, Crossword, Trivia & Word Games",
     description:
-      "Play 20+ free browser games daily — word puzzles, trivia, crosswords, geography, and arcade classics. No download, no account. New challenges every day.",
+      "Play free browser games — word puzzles, trivia, crosswords, geography, and arcade classics. No download, no account. New challenges every day.",
   },
   robots: {
     index: true,
@@ -57,10 +58,6 @@ const jsonLd = [
     url: siteUrl,
     description:
       "Play free online games including daily crossword, trivia, word puzzles, 2048, and more. New challenges every day.",
-    potentialAction: {
-      "@type": "SearchAction",
-      target: `${siteUrl}/daily`,
-    },
   },
   {
     "@context": "https://schema.org",
@@ -101,16 +98,18 @@ export default function RootLayout({
           />
         ))}
         <AuthProvider>
-          <div className="overflow-wrapper">
-            <a href="#main-content" className="skip-to-content">
-              Skip to content
-            </a>
-            <TopNav />
-            <main id="main-content">
-              {children}
-            </main>
-            <Footer />
-          </div>
+          <FavoritesProvider>
+            <div className="overflow-wrapper">
+              <a href="#main-content" className="skip-to-content">
+                Skip to content
+              </a>
+              <TopNav />
+              <main id="main-content">
+                {children}
+              </main>
+              <Footer />
+            </div>
+          </FavoritesProvider>
           <CookieBanner />
           <ConsentScripts />
         </AuthProvider>

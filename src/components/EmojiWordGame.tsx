@@ -1,5 +1,6 @@
 "use client";
 
+import GameIntro from "@/components/catalog/GameIntro";
 import { useState, useRef, useCallback, useEffect } from "react";
 import type { EmojiWordPuzzle } from "@/types/emoji-word";
 import { shareOrCopy } from "@/lib/share";
@@ -178,49 +179,22 @@ export default function EmojiWordGame({
   // ── Splash ────────────────────────────────────────────────
   if (screen === "splash") {
     return (
-      <div className="min-h-[70vh] flex items-center justify-center px-4">
-        <div className="w-full max-w-[420px] text-center">
-          <div className="text-6xl mb-4">🔤🤔</div>
-          <h1 className="font-display text-4xl text-text-primary mb-2">
-            Emoji Decoder
-          </h1>
-          <p className="text-text-muted mb-8">
-            Guess the word or phrase from the emoji clues.
-            <br />
-            {totalRounds} rounds — they get harder!
-            <br />
-            <span className="text-xs text-text-dim">
-              {MAX_GUESSES_PER_ROUND} guesses per round
-            </span>
-          </p>
-
-          {/* Difficulty preview */}
-          <div className="flex justify-center gap-2 mb-8">
+      <GameIntro
+        slug="emoji-word"
+        instructions={<>Decode a word or phrase from emoji clues. You get {MAX_GUESSES_PER_ROUND} guesses in each of {totalRounds} rounds.</>}
+        startLabel="Start"
+        onStart={() => setScreen("playing")}
+        beforePlay={
+          <div className="mt-4 flex flex-wrap justify-center gap-3">
             {rounds.map((r, i) => (
-              <div
-                key={i}
-                className="flex flex-col items-center gap-1"
-              >
-                <div
-                  className="h-2 w-8 rounded-full"
-                  style={{ backgroundColor: DIFFICULTY_COLORS[r.difficulty] }}
-                />
-                <span className="text-[10px] text-text-dim">
-                  {DIFFICULTY_LABELS[r.difficulty]}
-                </span>
+              <div key={i} className="flex flex-col items-center gap-1">
+                <div className="h-2 w-8 rounded-full" style={{ backgroundColor: DIFFICULTY_COLORS[r.difficulty] }} />
+                <span className="text-xs text-text-dim">{DIFFICULTY_LABELS[r.difficulty]}</span>
               </div>
             ))}
           </div>
-
-          <button
-            onClick={() => setScreen("playing")}
-            className="rounded-full bg-amber px-8 py-3 text-lg font-bold text-white
-                       hover:bg-amber/90 transition-colors"
-          >
-            Start
-          </button>
-        </div>
-      </div>
+        }
+      />
     );
   }
 

@@ -1,5 +1,6 @@
 "use client";
 
+import GameIntro from "@/components/catalog/GameIntro";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import type { WordBloomPuzzle } from "@/types/word-bloom";
 import { isValidEnglishWord } from "@/lib/dictionary";
@@ -564,71 +565,18 @@ export default function WordBloomGame({ puzzle, mode = "daily" }: Props) {
     const alreadyPlayed = isDaily && savedGame?.finished;
 
     return (
-      <div className="min-h-[70vh] flex items-center justify-center px-4">
-        <div className="w-full max-w-[420px] text-center">
-          <h1 className="font-display text-4xl text-text-primary mb-2">
-            Word Bloom
-          </h1>
-          {mode === "quickplay" && (
-            <span className="inline-block rounded-full bg-purple/10 text-purple px-3 py-1 text-xs font-semibold mb-2">
-              Quickplay
-            </span>
-          )}
-          {isMultiplayer && (
-            <span className="inline-block rounded-full bg-coral/10 text-coral px-3 py-1 text-xs font-semibold mb-2">
-              Multiplayer
-            </span>
-          )}
-          <p className="text-text-muted mb-2">
-            Make words from 7 letters. Always use the center.
-          </p>
-          <p className="text-text-muted mb-6 text-sm">
-            You have <strong className="text-green">60 seconds</strong> — go
-            fast!
-          </p>
-
-          {alreadyPlayed ? (
-            <div className="space-y-3">
-              <p className="text-sm text-text-muted">
-                You scored{" "}
-                <strong className="text-green">{savedGame.score} pts</strong>{" "}
-                today.
-              </p>
-              <button
-                onClick={() => setPhase("results")}
-                className="rounded-full bg-green px-8 py-3 text-lg font-bold text-white
-                           hover:bg-green/90 transition-colors"
-              >
-                View Results
-              </button>
-            </div>
-          ) : (
-            <button
-              onClick={startGame}
-              className="rounded-full bg-green px-8 py-3 text-lg font-bold text-white
-                         hover:bg-green/90 transition-colors"
-            >
-              Start
-            </button>
-          )}
-
-          <div className="mt-8 text-left bg-white rounded-2xl border border-border-light p-4 text-sm text-text-muted">
-            <ul className="space-y-1.5 pl-4 list-disc">
-              <li>
-                Every word must include the{" "}
-                <strong className="text-green">center letter</strong>.
-              </li>
-              <li>Words must be at least 4 letters.</li>
-              <li>Letters can be reused.</li>
-              <li>4-letter words = 1 pt. Longer = 1 pt per letter.</li>
-              <li>
-                <strong className="text-amber">Pangrams</strong> (all 7
-                letters) = +7 bonus!
-              </li>
-            </ul>
-          </div>
-        </div>
-      </div>
+      <GameIntro
+        slug="word-bloom"
+        instructions={<>
+          {mode === "quickplay" && <p><strong>Quickplay</strong></p>}
+          {isMultiplayer && <p><strong>Multiplayer</strong></p>}
+          <p>Make words of four or more letters in <strong>60 seconds</strong>. Always use the center letter. You can reuse letters.</p>
+          <p className="text-base">Four letters earn one point. Longer words earn a point per letter. Use all seven for a seven-point bonus.</p>
+        </>}
+        beforePlay={alreadyPlayed && <p className="mt-3 font-semibold">Your score today · {savedGame.score} pts</p>}
+        startLabel={alreadyPlayed ? "View results" : "Start"}
+        onStart={alreadyPlayed ? () => setPhase("results") : startGame}
+      />
     );
   }
 

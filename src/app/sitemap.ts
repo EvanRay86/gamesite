@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { games } from "@/lib/game-registry";
+import { games, gameHref } from "@/lib/game-registry";
 import { HINTABLE_GAMES } from "@/lib/hints";
 import { getAllPostSlugs } from "@/lib/blog";
 
@@ -35,8 +35,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const gamePages: MetadataRoute.Sitemap = games
     .filter((g) => !g.comingSoon && !g.hidden)
     .map((game) => ({
-      url: game.slug === "wordslay-classic" ? `${siteUrl}/arcade/wordslay` : `${siteUrl}/${game.category === "daily" ? "daily" : game.category === "learn" ? "learn" : "arcade"}/${game.slug}`,
-      lastModified: game.category === "daily" ? todayStart : todayStart,
+      url: siteUrl + gameHref(game),
+      lastModified: todayStart,
       changeFrequency: game.category === "daily" ? ("daily" as const) : ("weekly" as const),
       priority: HIGH_PRIORITY_SLUGS.has(game.slug) ? 0.9 : 0.7,
     }));

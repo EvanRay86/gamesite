@@ -17,6 +17,10 @@ export interface Game {
   name: string;
   description: string;
   category: GameCategory;
+  /** Short caption for the illustrated catalog. */
+  caption?: string;
+  /** Canonical route when the collection and URL differ. */
+  href?: string;
   color: GameColor;
   comingSoon?: boolean;
   featured?: boolean;
@@ -36,6 +40,7 @@ export const games: Game[] = [
 
   {
     slug: "wordslay",
+    caption: "Fight monsters with words.",
     name: "Wordslay",
     description:
       "One dungeon a day. Link words, enchant letters and defeat the boss in room ten.",
@@ -46,6 +51,7 @@ export const games: Game[] = [
 
   {
     slug: "cluster",
+    caption: "Find the hidden word groups.",
     name: "Cluster",
     description:
       "Find five groups of three words that share a hidden connection.",
@@ -55,6 +61,7 @@ export const games: Game[] = [
 
   {
     slug: "hexle",
+    caption: "Guess the six-letter word.",
     name: "Hexle",
     description: "Seven guesses to crack the six-letter word.",
     category: "daily",
@@ -147,6 +154,7 @@ export const games: Game[] = [
 
   {
     slug: "crossword",
+    caption: "Solve clues from the headlines.",
     name: "News Crossword",
     description:
       "A daily crossword puzzle built from today's headlines and pop culture.",
@@ -156,6 +164,7 @@ export const games: Game[] = [
 
   {
     slug: "daily-trivia",
+    caption: "Beat the eight-second clock.",
     name: "8 Second Trivia",
     description: "Eight questions, eight seconds each. How far can you go?",
     category: "daily",
@@ -164,6 +173,8 @@ export const games: Game[] = [
 
   {
     slug: "mathler",
+    href: "/daily/mathler",
+    caption: "Crack the hidden equation.",
     name: "Mathler",
     description:
       "Find the hidden math equation that equals the target number.",
@@ -173,6 +184,7 @@ export const games: Game[] = [
 
   {
     slug: "word-ladder",
+    caption: "Change one letter at a time.",
     name: "Word Ladder",
     description:
       "Change one letter at a time to transform the start word into the target word.",
@@ -182,6 +194,7 @@ export const games: Game[] = [
 
   {
     slug: "anagram",
+    caption: "Untangle five scrambled words.",
     name: "Anagram Scramble",
     description:
       "Unscramble five jumbled words before the clock runs out.",
@@ -191,6 +204,8 @@ export const games: Game[] = [
 
   {
     slug: "quotable",
+    href: "/daily/quotable",
+    caption: "Guess who said it.",
     name: "Quotable",
     description:
       "Guess who said the famous quote as words are progressively revealed.",
@@ -200,6 +215,8 @@ export const games: Game[] = [
 
   {
     slug: "timeline",
+    href: "/daily/timeline",
+    caption: "Sort events by date.",
     name: "Timeline",
     description:
       "Put five historical events in chronological order. Three attempts to get it right.",
@@ -209,6 +226,7 @@ export const games: Game[] = [
 
   {
     slug: "chain-reaction",
+    caption: "Link words to form phrases.",
     name: "Chain Reaction",
     description:
       "Complete the word chain — each pair forms a compound word or phrase.",
@@ -218,6 +236,7 @@ export const games: Game[] = [
 
   {
     slug: "wordsmith",
+    caption: "Forge words over five rounds.",
     name: "Wordsmith",
     description:
       "Forge words through five rounds, collect power-ups, and chase the daily high score.",
@@ -227,6 +246,7 @@ export const games: Game[] = [
 
   {
     slug: "word-bloom",
+    caption: "Use the center letter in every word.",
     name: "Word Bloom",
     description:
       "Build words from seven letters — every word must use the center. How many can you find?",
@@ -236,6 +256,7 @@ export const games: Game[] = [
 
   {
     slug: "vocab-vault",
+    caption: "Name the word from its definition.",
     name: "Vocab Vault",
     description:
       "Guess vocabulary words from their definitions and example sentences.",
@@ -245,6 +266,7 @@ export const games: Game[] = [
 
   {
     slug: "root-words",
+    caption: "Build words from a common root.",
     name: "Root Words",
     description:
       "Find English words built from a Latin or Greek root before time runs out.",
@@ -254,6 +276,7 @@ export const games: Game[] = [
 
   {
     slug: "periodic-puzzle",
+    caption: "Identify the mystery element.",
     name: "Periodic Puzzle",
     description:
       "Guess the chemical element from comparison clues about the periodic table.",
@@ -265,6 +288,7 @@ export const games: Game[] = [
 
   {
     slug: "country-mastery",
+    caption: "Learn the world, one clue at a time.",
     name: "Country Mastery",
     description:
       "Learn every country from progressive hints: outline, population, flag, capital, and fun facts.",
@@ -274,6 +298,7 @@ export const games: Game[] = [
 
   {
     slug: "sat-act-vocab",
+    caption: "Practice 650+ test words.",
     name: "SAT/ACT Vocab",
     description:
       "Master 650+ high-frequency SAT and ACT vocabulary words through five question types — track every word you've nailed.",
@@ -283,6 +308,7 @@ export const games: Game[] = [
 
   {
     slug: "calculus",
+    caption: "Explore calculus with live graphs.",
     name: "Teach Me Calculus",
     description:
       "Learn calculus from scratch on one page — interactive graphs you can drag, unlimited practice problems with step-by-step solutions, and real-world examples, from limits through multivariable.",
@@ -292,6 +318,7 @@ export const games: Game[] = [
 
   {
     slug: "globle",
+    caption: "Find the mystery country.",
     name: "Globle",
     description:
       "Guess the mystery country on an interactive globe — color-coded clues show how close you are.",
@@ -301,6 +328,7 @@ export const games: Game[] = [
 
   {
     slug: "emoji-word",
+    caption: "Decode the emoji clues.",
     name: "Emoji Decoder",
     description:
       "Guess the word or phrase from emoji clues — five rounds that get progressively harder.",
@@ -310,6 +338,7 @@ export const games: Game[] = [
 
   {
     slug: "top-5",
+    caption: "Put five items in the right order.",
     name: "Top 5",
     description:
       "Rank five items in the correct order. How well do you know your facts?",
@@ -321,6 +350,7 @@ export const games: Game[] = [
 
   {
     slug: "pixelville",
+    href: "/arcade/pixelville",
     name: "PixelVille",
     description:
       "Farm, build, chat, and hang out in a pixel-art community world.",
@@ -332,6 +362,7 @@ export const games: Game[] = [
 
   {
     slug: "rift",
+    href: "/rift",
     name: "RIFT",
     description:
       "Join a faction and conquer the hex map through real-time puzzle duels. ELO rankings, seasons, and territory wars.",
@@ -346,6 +377,7 @@ export const games: Game[] = [
 
   {
     slug: "slime-volleyball",
+    caption: "Spike your way to seven points.",
     name: "Slime Volleyball",
     description: "Jump, bump, and spike your way to 7 points.",
     category: "arcade",
@@ -355,6 +387,7 @@ export const games: Game[] = [
 
   {
     slug: "koala-clicker",
+    caption: "Grow a eucalyptus empire.",
     name: "Koala Clicker",
     description:
       "Click the koala, collect eucalyptus leaves, and build the ultimate koala colony.",
@@ -365,6 +398,7 @@ export const games: Game[] = [
 
   {
     slug: "snake-arena",
+    caption: "Outgrow the other snakes.",
     name: "Snake Arena",
     description:
       "Eat, grow, and devour other players in this multiplayer snake battle.",
@@ -375,6 +409,7 @@ export const games: Game[] = [
 
   {
     slug: "2048",
+    caption: "Merge tiles to reach 2048.",
     name: "2048",
     description:
       "Slide tiles, combine numbers, and reach the 2048 tile to win.",
@@ -407,6 +442,7 @@ export const games: Game[] = [
 
   {
     slug: "sky-hopper",
+    caption: "Flap through the gaps.",
     name: "Sky Hopper",
     description:
       "Tap to flap, dodge the pipes, and chase your high score in this endless arcade hopper.",
@@ -417,6 +453,8 @@ export const games: Game[] = [
 
   {
     slug: "wordslay-classic",
+    href: "/arcade/wordslay",
+    caption: "Brave the original dungeon.",
     name: "Wordslay Classic",
     description: "Explore the original Wordslay arcade dungeon. Spell powerful words and slay monsters.",
     category: "arcade",
@@ -426,6 +464,7 @@ export const games: Game[] = [
 
   {
     slug: "orb-merge",
+    caption: "Drop and combine matching orbs.",
     name: "Orb Merge",
     description:
       "Drop orbs, match colors, and merge your way to the top tier. Physics-based chaos.",
@@ -436,6 +475,7 @@ export const games: Game[] = [
 
   {
     slug: "brick-blitz",
+    caption: "Break bricks and chain combos.",
     name: "Brick Blitz",
     description:
       "Smash every brick, catch power-ups, and chain combos in this neon brick breaker.",
@@ -446,6 +486,7 @@ export const games: Game[] = [
 
   {
     slug: "warp",
+    caption: "Slingshot around planets.",
     name: "WARP",
     description:
       "Aim, launch, and slingshot through gravitational fields in this orbital puzzle game.",
@@ -456,6 +497,7 @@ export const games: Game[] = [
 
   {
     slug: "gem-crush",
+    caption: "Match gems and build combos.",
     name: "Gem Crush",
     description: "Match gems, chain combos, and climb the leaderboard.",
     category: "arcade",
@@ -466,6 +508,7 @@ export const games: Game[] = [
 
   {
     slug: "wave-rider",
+    caption: "Ride the beat of your own music.",
     name: "Wave Rider",
     description: "Pick a song from your device and surf its waveform — nothing is uploaded.",
     category: "arcade",
@@ -475,6 +518,7 @@ export const games: Game[] = [
 
   {
     slug: "outrank",
+    caption: "Pick which one ranks higher.",
     name: "Outrank",
     description:
       "Two things, one question: which is more? Build an endless streak and challenge a friend.",
@@ -485,6 +529,7 @@ export const games: Game[] = [
 
   {
     slug: "cascade",
+    caption: "Stack blocks and clear lines.",
     name: "Cascade",
     description:
       "Stack and rotate falling blocks, clear neon lines, and chase your high score as the speed climbs.",
@@ -541,4 +586,20 @@ export function getVariant(
 ): GameVariant | undefined {
   const game = getGameBySlug(gameSlug);
   return game?.variants?.find((v) => v.slug === variantSlug);
+}
+
+export function gameHref(game: Game): string {
+  return game.href ?? `/${game.category}/${game.slug}`;
+}
+
+export const collectionNames: Record<GameCategory, string> = {
+  daily: "Daily Puzzles",
+  arcade: "Arcade",
+  learn: "Learn",
+  community: "Community",
+};
+
+/** Illustrated titles have a matching WebP named after their registry slug. */
+export function gameCover(game: Game): string {
+  return `/covers/${game.caption ? game.slug : "controller"}.webp`;
 }

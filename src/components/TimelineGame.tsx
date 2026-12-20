@@ -1,5 +1,6 @@
 "use client";
 
+import GameIntro from "@/components/catalog/GameIntro";
 import { useState, useCallback, useMemo, useEffect, useRef } from "react";
 import type { TimelinePuzzle, TimelineEvent } from "@/types/timeline";
 import { useReorder } from "@/lib/use-reorder";
@@ -210,28 +211,13 @@ export default function TimelineGame({ puzzle }: { puzzle: TimelinePuzzle }) {
   // ── Splash ────────────────────────────────────────────────
   if (screen === "splash") {
     return (
-      <div className="min-h-[70vh] flex flex-col items-center justify-center px-4 py-8 animate-[fade-up_0.5s_ease_forwards]">
-        <h1 className="font-body text-5xl font-extrabold text-text-primary tracking-tight mb-3">
-          <span className="bg-gradient-to-r from-teal to-sky bg-clip-text text-transparent">
-            Timeline
-          </span>
-        </h1>
-        <p className="text-text-muted text-base mb-2">{puzzle.puzzle_date}</p>
-        <p className="text-text-dim text-sm mb-8 max-w-xs text-center">
-          Put five events in chronological order. You have {MAX_ATTEMPTS}{" "}
-          attempts. Correct positions lock in place.
-        </p>
-        <button
-          onClick={() => setScreen("playing")}
-          className="bg-gradient-to-br from-teal to-sky text-white border-none
-                     px-10 py-4 rounded-full text-lg font-bold cursor-pointer
-                     shadow-[0_4px_24px_rgba(78,205,196,0.3)]
-                     hover:scale-105 hover:shadow-[0_6px_32px_rgba(78,205,196,0.5)]
-                     transition-all duration-200"
-        >
-          Start
-        </button>
-      </div>
+      <GameIntro
+        slug="timeline"
+        date={puzzle.puzzle_date}
+        instructions={<>Put five events in chronological order. You have {MAX_ATTEMPTS} attempts. Correct positions lock in place.</>}
+        startLabel="Start"
+        onStart={() => setScreen("playing")}
+      />
     );
   }
 

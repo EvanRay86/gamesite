@@ -28,34 +28,26 @@ export default function CookieBanner() {
   if (!visible) return null;
 
   return (
-    <div className="fixed bottom-0 inset-x-0 z-50 p-4 animate-[fade-up_0.3s_ease_forwards]">
-      <div className="mx-auto max-w-2xl rounded-2xl bg-white border border-border-light shadow-lg p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center gap-4">
-        <div className="flex-1 text-sm text-text-secondary leading-relaxed">
-          We use cookies to keep the site working and to understand how it&apos;s used.{" "}
-          <Link
-            href="/privacy"
-            className="inline-flex items-center rounded-full px-3 py-0.5 text-sm font-medium bg-coral/10 text-coral hover:bg-coral/20 transition-colors no-underline"
-          >
+    <aside aria-label="Cookie preferences"
+      className="pointer-events-none fixed bottom-0 inset-x-0 z-50 p-3 pb-[max(.75rem,env(safe-area-inset-bottom))]">
+      <div className="pointer-events-auto mx-auto flex max-w-[40rem] flex-col gap-3 rounded-2xl border border-border-light bg-white p-3.5 shadow-lg sm:flex-row sm:items-center sm:gap-5 sm:pl-5">
+        <p className="flex-1 text-sm leading-5 text-text-secondary">
+          We use optional cookies to measure traffic and show ads.{" "}
+          <Link href="/privacy" className="font-semibold underline underline-offset-2 hover:text-[#bc334c]">
             Privacy Policy
           </Link>
-        </div>
-        <div className="flex items-center gap-2 flex-shrink-0">
-          <button
-            onClick={decline}
-            className="rounded-full px-4 py-1.5 text-sm font-semibold text-text-muted hover:text-text-primary
-                       bg-surface hover:bg-surface-hover transition-colors"
-          >
+        </p>
+        <div className="flex gap-2 text-sm font-semibold">
+          <button type="button" onClick={decline}
+            className="min-h-10 flex-1 cursor-pointer rounded-full bg-surface px-5 text-text-primary transition-colors hover:bg-surface-hover">
             Decline
           </button>
-          <button
-            onClick={accept}
-            className="rounded-full px-4 py-1.5 text-sm font-semibold text-white bg-coral
-                       hover:bg-coral-dark transition-colors"
-          >
+          <button type="button" onClick={accept}
+            className="min-h-10 flex-1 cursor-pointer rounded-full bg-[#24243d] px-5 text-white transition-colors hover:bg-[#3c3c60]">
             Accept
           </button>
         </div>
       </div>
-    </div>
+    </aside>
   );
 }

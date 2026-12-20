@@ -1,5 +1,6 @@
 "use client";
 
+import GameIntro from "@/components/catalog/GameIntro";
 import { useState, useCallback, useMemo, useEffect, useRef } from "react";
 import type { QuotablePuzzle } from "@/types/quotable";
 import { shareOrCopy } from "@/lib/share";
@@ -218,28 +219,13 @@ export default function QuotableGame({ puzzle }: { puzzle: QuotablePuzzle }) {
   // ── Splash ────────────────────────────────────────────────
   if (screen === "splash") {
     return (
-      <div className="min-h-[70vh] flex flex-col items-center justify-center px-4 py-8 animate-[fade-up_0.5s_ease_forwards]">
-        <h1 className="font-body text-5xl font-extrabold text-text-primary tracking-tight mb-3">
-          <span className="bg-gradient-to-r from-purple to-coral bg-clip-text text-transparent">
-            Quotable
-          </span>
-        </h1>
-        <p className="text-text-muted text-base mb-2">{puzzle.puzzle_date}</p>
-        <p className="text-text-dim text-sm mb-8 max-w-xs text-center">
-          Guess who said the famous quote. Words are revealed progressively.
-          You have {MAX_GUESSES} guesses.
-        </p>
-        <button
-          onClick={() => setScreen("playing")}
-          className="bg-gradient-to-br from-purple to-coral text-white border-none
-                     px-10 py-4 rounded-full text-lg font-bold cursor-pointer
-                     shadow-[0_4px_24px_rgba(168,85,247,0.3)]
-                     hover:scale-105 hover:shadow-[0_6px_32px_rgba(168,85,247,0.5)]
-                     transition-all duration-200"
-        >
-          Start
-        </button>
-      </div>
+      <GameIntro
+        slug="quotable"
+        date={puzzle.puzzle_date}
+        instructions={<>Who said it? The quote appears a few words at a time. You have {MAX_GUESSES} guesses.</>}
+        startLabel="Start"
+        onStart={() => setScreen("playing")}
+      />
     );
   }
 

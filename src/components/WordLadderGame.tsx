@@ -1,5 +1,6 @@
 "use client";
 
+import GameIntro from "@/components/catalog/GameIntro";
 import { useState, useCallback, useEffect, useRef } from "react";
 import {
   isValidWord,
@@ -249,74 +250,14 @@ export default function WordLadderGame({ puzzle, date }: Props) {
 
   if (showSplash) {
     return (
-      <div
-        className={`flex min-h-[70vh] flex-col items-center justify-center px-4 transition-opacity duration-500 ${fadeIn ? "opacity-100" : "opacity-0"}`}
-      >
-        <div className="bg-white rounded-2xl shadow-lg border border-border-light p-8 max-w-md w-full text-center">
-          <div className="text-5xl mb-4">{"\uD83E\uDDF1"}</div>
-          <h1 className="text-2xl font-bold text-text-primary mb-1">
-            Word Ladder
-          </h1>
-          <span className="inline-block text-xs font-semibold text-teal bg-teal/10 rounded-full px-3 py-1 mb-3">
-            Daily Puzzle
-          </span>
-          <p className="text-text-muted text-sm mb-6">
-            Change one letter at a time to transform the start word into the end
-            word. Every step must be a real English word.
-          </p>
-
-          <div className="space-y-3 text-left text-sm text-text-secondary mb-6">
-            <div className="flex items-start gap-3">
-              <span className="font-bold text-teal">1.</span>
-              <span>
-                Start with the given word and change exactly one letter
-              </span>
-            </div>
-            <div className="flex items-start gap-3">
-              <span className="font-bold text-teal">2.</span>
-              <span>Each step must form a valid English word</span>
-            </div>
-            <div className="flex items-start gap-3">
-              <span className="font-bold text-teal">3.</span>
-              <span>
-                Reach the target word in as few steps as possible
-              </span>
-            </div>
-          </div>
-
-          <div className="bg-gray-50 rounded-xl p-4 mb-6 text-sm text-text-secondary">
-            <p className="font-semibold text-text-primary mb-2">Example</p>
-            <div className="flex items-center justify-center gap-2 flex-wrap font-mono text-base">
-              <span className="bg-teal/10 text-teal font-bold px-2 py-1 rounded">
-                COLD
-              </span>
-              <span className="text-text-dim">{"\u2192"}</span>
-              <span className="bg-white border border-border-light px-2 py-1 rounded">
-                CORD
-              </span>
-              <span className="text-text-dim">{"\u2192"}</span>
-              <span className="bg-white border border-border-light px-2 py-1 rounded">
-                WORD
-              </span>
-              <span className="text-text-dim">{"\u2192"}</span>
-              <span className="bg-white border border-border-light px-2 py-1 rounded">
-                WORM
-              </span>
-              <span className="text-text-dim">{"\u2192"}</span>
-              <span className="bg-amber/10 text-amber font-bold px-2 py-1 rounded">
-                WARM
-              </span>
-            </div>
-          </div>
-
-          <button
-            onClick={() => setShowSplash(false)}
-            className="w-full bg-teal text-white font-bold rounded-full py-3 text-sm hover:opacity-90 transition-opacity"
-          >
-            Play
-          </button>
-        </div>
-      </div>
+      <GameIntro
+        slug="word-ladder"
+        instructions={<>
+          <p>Change one letter at a time to reach the target in as few steps as possible. Every step must be a real word.</p>
+          <p className="text-base">Try turning <strong>COLD</strong> into <strong>WARM</strong> through CORD, WORD, and WORM.</p>
+        </>}
+        onStart={() => setShowSplash(false)}
+      />
     );
   }
 

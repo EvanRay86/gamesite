@@ -1,5 +1,6 @@
 "use client";
 
+import GameIntro from "@/components/catalog/GameIntro";
 import { useState, useCallback, useEffect, useRef } from "react";
 import type {
   LetterTile,
@@ -678,42 +679,19 @@ export default function WordsmithGame({ dateStr, mode = "daily" }: Props) {
   // Splash screen
   if (phase === "splash") {
     return (
-      <div
-        ref={gameRef}
-        className="flex min-h-[calc(100vh-64px)] items-center justify-center p-4"
-      >
-        <div className="clay-card mx-auto w-full max-w-md animate-[fade-up_0.5s_ease_forwards] p-8 text-center">
-          <div className="mb-2 text-5xl">{"\u2692\uFE0F"}</div>
-          <h1 className="font-display mb-2 text-3xl font-bold text-amber">
-            WORDSMITH
-          </h1>
-          <p className="text-text-secondary mb-1 text-sm">
-            {isQuickplay ? "Quickplay" : `Day #${dayNumber}`}
-          </p>
-          <p className="text-text-secondary mb-6 text-sm leading-relaxed">
-            Form the best word from 7 letters across 5 rounds.
-            <br />
-            Collect power-ups that stack and synergize.
-            <br />
-            {isQuickplay ? "A fresh puzzle every time." : "Chase the high score."}
-          </p>
-
-          {stats.streak > 0 && (
-            <p className="mb-4 text-sm font-medium text-amber">
-              {"\u{1F525}"} {stats.streak} day streak
-            </p>
-          )}
-
-          <button
-            onClick={() => {
-              setPhase("playing");
-              saveGame({ phase: "playing" });
-            }}
-            className="rounded-xl bg-amber px-8 py-3 font-semibold text-white transition-transform hover:scale-105 active:scale-95"
-          >
-            Play
-          </button>
-        </div>
+      <div ref={gameRef}>
+        <GameIntro
+          slug="wordsmith"
+          instructions={<>
+            <p><strong>{isQuickplay ? "Quickplay" : `Day #${dayNumber}`}</strong></p>
+            <p>Build the strongest word from seven letters in each of five rounds. Combine power-ups to raise your score.</p>
+            {stats.streak > 0 && <p>{stats.streak} day streak</p>}
+          </>}
+          onStart={() => {
+            setPhase("playing");
+            saveGame({ phase: "playing" });
+          }}
+        />
       </div>
     );
   }

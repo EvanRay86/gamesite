@@ -1,5 +1,6 @@
 "use client";
 
+import GameIntro from "@/components/catalog/GameIntro";
 import { useState, useEffect, useRef, useCallback } from "react";
 import type { AnagramPuzzle } from "@/types/anagram";
 import { shareOrCopy } from "@/lib/share";
@@ -147,25 +148,12 @@ export default function AnagramGame({ puzzle }: { puzzle: AnagramPuzzle }) {
   // ── Splash Screen ──────────────────────────────────────────
   if (screen === "splash") {
     return (
-      <div className="min-h-[70vh] flex items-center justify-center px-4">
-        <div className="w-full max-w-[420px] text-center">
-          <h1 className="font-display text-4xl text-text-primary mb-2">
-            Anagram Scramble
-          </h1>
-          <p className="text-text-muted mb-8">
-            Unscramble {totalWords} words before time runs out.
-            <br />
-            You have {TIME_LIMIT} seconds per word.
-          </p>
-          <button
-            onClick={() => setScreen("playing")}
-            className="rounded-full bg-teal px-8 py-3 text-lg font-bold text-white
-                       hover:bg-teal/90 transition-colors"
-          >
-            Start
-          </button>
-        </div>
-      </div>
+      <GameIntro
+        slug="anagram"
+        instructions={<>Unscramble {totalWords} words before time runs out. You have <strong>{TIME_LIMIT} seconds</strong> per word.</>}
+        startLabel="Start"
+        onStart={() => setScreen("playing")}
+      />
     );
   }
 
