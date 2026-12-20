@@ -27,8 +27,17 @@ export default function Dungeon({ markup }: { markup: string }) {
         new KeyboardEvent("keydown", { key: event.key, bubbles: true }),
       );
     }
+    // A second challenge link can update just the parent URL. Preserve the
+    // selected tiles and the clock while refreshing the target.
+    function syncChallenge() {
+      frame.current?.contentWindow?.dispatchEvent(new Event("hashchange"));
+    }
     window.addEventListener("keydown", playKey);
-    return () => window.removeEventListener("keydown", playKey);
+    window.addEventListener("hashchange", syncChallenge);
+    return () => {
+      window.removeEventListener("keydown", playKey);
+      window.removeEventListener("hashchange", syncChallenge);
+    };
   }, []);
 
   return (
@@ -38,7 +47,7 @@ export default function Dungeon({ markup }: { markup: string }) {
       srcDoc={markup}
       allow="clipboard-write; web-share"
       className="block w-full border-0 bg-[#28160d]"
-      style={{ height: "max(550px, calc(100svh - 56px))" }}
+      style={{ height: "max(550px, calc(100svh - 57px))", scrollMarginTop: 57 }}
     />
   );
 }

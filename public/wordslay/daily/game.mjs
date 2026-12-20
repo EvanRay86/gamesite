@@ -1331,19 +1331,132 @@ function manualCopy(text) {
   field.select();
   field.setSelectionRange(0, text.length);
 }
+function syncChallenge() {
+  const goal = challenge();
+  const line = get("challenge");
+  line.hidden = s.practice || !!s.end || goal === null;
+  if (!line.hidden)
+    line.textContent =
+      "Friend challenge · Beat " + goal.toLocaleString("en-US") + " points";
+  const result = get("duelResult");
+  if (!result) return;
+  result.textContent = "";
+  if (!s.practice && s.end && goal !== null) {
+    const delta = score(s).total - goal;
+    result.textContent =
+      delta === 0
+        ? "Tie! " + goal.toLocaleString("en-US") + " pts"
+        : (delta > 0 ? "You beat the challenge by " : "You fell short by ") +
+          Math.abs(delta).toLocaleString("en-US") +
+          " pts";
+  }
+}
+if (onPortal) window.addEventListener("hashchange", syncChallenge);
+
+async function openScorecard() {
+  const daily = s;
+  const { total, top } = score(daily);
+  const stats = {
+    day: daily.day,
+    practice: daily.practice,
+    won: daily.end === "won",
+    cleared: daily.end === "won" ? 10 : daily.i,
+    total,
+    casts: daily.log.length,
+    hit: top,
+    goals: quests(daily).filter((q) => q.met).length,
+    boss: daily.map[9][6],
+  };
+  const url = gameLink(daily);
+  show(
+    "Your scorecard",
+    '<div id="cardPreview"><p role="status">Drawing your card…</p></div>',
+  );
+  const panel = get("cardPreview");
+  try {
+    const { makeScorecard } = await import("./scorecard.mjs");
+    const { blob, filename } = await makeScorecard(stats);
+    if (!panel.isConnected || !modal.open) return;
+    const source = URL.createObjectURL(blob);
+    modal.addEventListener("close", () => URL.revokeObjectURL(source), {
+      once: true,
+    });
+    panel.innerHTML =
+      '<img id="cardImage" alt=""/><div class="cardActions"><a id="cardSave">Save PNG</a><button id="cardShare" hidden>Share card</button></div><p role="status" id="cardNote">1080 × 1920  ·  Hold or right-click the image to save it.</p>';
+    const img = get("cardImage");
+    img.src = source;
+    img.alt =
+      "Wordslay " +
+      (daily.practice ? "practice" : "daily") +
+      " scorecard. " +
+      total +
+      " points, " +
+      stats.cleared +
+      " rooms cleared, " +
+      stats.casts +
+      " casts, " +
+      top +
+      " damage on the best hit and " +
+      stats.goals +
+      " quests completed.";
+    const save = get("cardSave");
+    save.href = source;
+    save.download = filename;
+    // Some mobile browsers handle downloads only in the outer page. The
+    // Gamesite frame is same-origin and this runs in a direct user click.
+    save.onclick = (event) => {
+      if (
+        !onPortal ||
+        parent === window ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+      )
+        return;
+      const download = parent.document.createElement("a");
+      download.download = filename;
+      download.href = source;
+      download.hidden = true;
+      parent.document.body.append(download);
+      try {
+        download.click();
+        event.preventDefault();
+      } finally {
+        download.remove();
+      }
+    };
+    if (navigator.share && navigator.canShare && typeof File === "function") {
+      const files = [new File([blob], filename, { type: "image/png" })];
+      if (!navigator.canShare({ files })) return;
+      const share = get("cardShare");
+      share.hidden = false;
+      share.onclick = async () => {
+        try {
+          await navigator.share(
+            url
+              ? { files, text: "Can you beat my Wordslay score? " + url }
+              : { files },
+          );
+        } catch (error) {
+          if (error.name !== "AbortError")
+            get("cardNote").textContent =
+              "Save the PNG to share it from your photos.";
+        }
+      };
+    }
+  } catch {
+    if (panel.isConnected && !get("cardImage"))
+      panel.innerHTML =
+        "<p>Couldn’t draw your card. Close this window and use Copy result to share your score.</p>";
+  }
+}
+
 function bindResults(summary) {
   const copy = get("share"),
     practice = get("replay");
-  const goal = challenge();
-  if (!s.practice && goal !== null) {
-    const delta = score(s).total - goal;
-    get("duelResult").textContent =
-      delta === 0
-        ? "Tie! " + goal + " pts"
-        : (delta > 0 ? "You beat the challenge by " : "You fell short by ") +
-          Math.abs(delta) +
-          " pts";
-  }
+  syncChallenge();
+  get("card").onclick = openScorecard;
   copy.onclick = async () => {
     try {
       await navigator.clipboard.writeText(summary);
@@ -1687,10 +1800,7 @@ function render() {
   pick = [];
   order = s.hand.map((_, i) => i);
   if (!highlight) record();
-  get("challenge").hidden = s.practice || s.end !== "" || challenge() === null;
-  if (!get("challenge").hidden)
-    get("challenge").textContent =
-      "Friend challenge · Beat " + challenge() + " points";
+  syncChallenge();
   ribbon();
   get("ribbon").hidden = !!(s.pending || s.end || !monster(s)[2]);
   let i = s.pending ? s.log.at(-1).room : s.i,
@@ -2350,8 +2460,12 @@ function finish() {
       : s.end === "won"
         ? "Dungeon cleared!"
         : "Run ended") +
-    '</h2><div id="receipt"></div><div id="duelResult"></div><div class="revisit"><button id="highlight">Watch best hit</button><button id="recap">Score breakdown</button></div><div id="rank"></div><div class="actions"><button class="cast" id="share" aria-live="polite">Copy result</button><button id="send" hidden>Share</button></div><button id="replay">Practice · Members only</button><p id="next"></p></div>';
-  get("receipt").textContent = summary;
+    '</h2><div id="receipt"></div><div id="duelResult"></div><div class="revisit"><button id="highlight">Watch best hit</button><button id="recap">Score breakdown</button></div><div id="rank"></div><div class="actions"><button class="cast" id="share" aria-live="polite">Copy result</button><button id="card">Scorecard</button><button id="send" hidden>Share</button></div><button id="replay">Practice · Members only</button><p id="next"></p></div>';
+  // Keep the preview compact while retaining the challenge URL in the clipboard and native share.
+  get("receipt").textContent = summary
+    .split("\n")
+    .filter((line) => !line.startsWith("https://"))
+    .join("\n");
   if (!legacy && s.log.length) {
     const best = s.log.reduce((a, b) => (a.d >= b.d ? a : b));
     get("trait").textContent =
